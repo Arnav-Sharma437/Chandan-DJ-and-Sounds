@@ -3,16 +3,35 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Bell, Disc3, Menu, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Bell, Disc3, LogOut, Menu, X } from "lucide-react";
 import { NAV_GROUPS } from "@/lib/navigation";
 import { APP_CONFIG } from "@/lib/constants";
 import { NOTIFICATIONS } from "@/data/mockData";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  if (pathname === "/login") {
+    return <>{children}</>;
+  }
+
+  const handleLogout = async () => {
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } finally {
+      setMobileOpen(false);
+      router.replace("/login");
+      router.refresh();
+    }
+  };
 
   const unreadCount = NOTIFICATIONS.filter((n) => n.unread).length;
 
@@ -109,7 +128,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </nav>
 
       {/* Sidebar Footer */}
-      <div className="border-t border-border p-3">
+      <div className="space-y-2 border-t border-border p-3">
         <div className="flex items-center gap-3 rounded-lg bg-surface-elevated/80 px-3 py-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/25 text-xs font-bold text-violet-200 ring-1 ring-brand/40">
             CS
@@ -123,6 +142,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={signingOut}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated/60 px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 disabled:opacity-50 cursor-pointer"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          {signingOut ? "Signing out..." : "Sign Out"}
+        </button>
       </div>
     </div>
   );
@@ -190,6 +218,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
               Peak Season Active
             </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={signingOut}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 disabled:opacity-50 cursor-pointer"
+              aria-label="Sign out"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">
+                {signingOut ? "Signing out..." : "Logout"}
+              </span>
+            </button>
           </div>
         </header>
 

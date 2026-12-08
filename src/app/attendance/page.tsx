@@ -1,7 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Clock, UserCheck, UserX } from "lucide-react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Moon,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Sun,
+  UserCheck,
+  UserX,
+} from "lucide-react";
 import {
   Badge,
   Button,
@@ -11,163 +23,720 @@ import {
   StatCard,
   type Column,
 } from "@/components/ui";
-import { ATTENDANCE_RECORDS } from "@/data/mockData";
-import type { AttendanceRecord, AttendanceStatus } from "@/types";
+import { AttendanceFormModal } from "@/components/attendance/AttendanceFormModal";
+import { createClient } from "@/lib/supabase/client";
+import type {
+  AttendanceBookingOption,
+  AttendanceEmployeeOption,
+  AttendanceFormValues,
+  DbAttendanceRecord,
+  MonthlyAttendanceSummary,
+} from "@/types/attendance";
 
-const STATUS_CYCLE: AttendanceStatus[] = [
-  "Present",
-  "On Event",
-  "Half Day",
-  "Absent",
-];
+function getMonthBounds(monthStr: string): { start: string; end: string } {
+  const [yStr, mStr] = monthStr.split("-");
+  const year = Number(yStr);
+  const month = Number(mStr);
+  const lastDay = new Date(year, month, 0).getDate();
+  return {
+    start: `${monthStr}-01`,
+    end: `${monthStr}-${String(lastDay).padStart(2, "0")}`,
+  };
+}
 
-export default function AttendancePage() {
-  const [records, setRecords] = useState<AttendanceRecord[]>(ATTENDANCE_RECORDS);
-  const [search, setSearch] = useState("");
+function combineDateAndTime(dateStr: string, timeStr: string): string | null {
+  if (!timeStr) return null;
+  const dt = new Date(`${dateStr}T${timeStr}:00`);
+  if (Number.isNaN(dt.getTime())) return null;
+  return dt.toISOString();
+}
+
+function formatTimeDisplay(isoString: string | null): string {
+  if (!isoString) return "—";
+  const dt = new Date(isoString);
+  if (Number.isNaN(dt.getTime())) return "—";
+  return dt.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function AttendanceContent() {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const currentMonthStr = todayStr.slice(0, 7);
+
+  const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
+  const [selectedDate, setSelectedDate] = useState("");
+  const [dutyFilter, setDutyFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState<"records" | "summary">("records");
 
-  const filtered = useMemo(() => {
-    return records.filter((rec) => {
-      const matchesSearch =
-        rec.employeeName.toLowerCase().includes(search.toLowerCase()) ||
-        rec.site.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus =
-        statusFilter === "ALL" || rec.status === statusFilter;
-      return matchesSearch && matchesStatus;
-    });
-  }, [records, search, statusFilter]);
+  const [records, setRecords] = useState<DbAttendanceRecord[]>([]);
+  const [employees, setEmployees] = useState<AttendanceEmployeeOption[]>([]);
+  const [bookings, setBookings] = useState<AttendanceBookingOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const cycleStatus = (id: string) => {
-    setRecords((prev) =>
-      prev.map((rec) => {
-        if (rec.id !== id) return rec;
-        const nextIdx = (STATUS_CYCLE.indexOf(rec.status) + 1) % STATUS_CYCLE.length;
-        return { ...rec, status: STATUS_CYCLE[nextIdx] };
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<"create" | "edit">("create");
+  const [editingRecord, setEditingRecord] =
+    useState<DbAttendanceRecord | null>(null);
+
+  const loadData = useCallback(async (monthStr: string) => {
+    const supabase = createClient();
+    const { start, end } = getMonthBounds(monthStr);
+
+    const [attRes, empRes, bkRes] = await Promise.all([
+      supabase
+        .from("attendance_records")
+        .select(
+          "*, employee:employees(id, employee_code, full_name), booking:bookings(id, booking_code, event_title, venue)"
+        )
+        .gte("attendance_date", start)
+        .lte("attendance_date", end)
+        .order("attendance_date", { ascending: false })
+        .order("duty_slot", { ascending: true }),
+      supabase
+        .from("employees")
+        .select("id, employee_code, full_name, status")
+        .order("full_name", { ascending: true }),
+      supabase
+        .from("bookings")
+        .select("id, booking_code, event_title, venue, event_date")
+        .order("event_date", { ascending: false })
+        .limit(50),
+    ]);
+
+    if (attRes.error) throw new Error(attRes.error.message);
+    if (empRes.error) throw new Error(empRes.error.message);
+    if (bkRes.error) throw new Error(bkRes.error.message);
+
+    return {
+      records: (attRes.data ?? []) as DbAttendanceRecord[],
+      employees: (empRes.data ?? []) as AttendanceEmployeeOption[],
+      bookings: (bkRes.data ?? []) as AttendanceBookingOption[],
+    };
+  }, []);
+
+  const refreshData = useCallback(
+    async (monthStr = selectedMonth) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await loadData(monthStr);
+        setRecords(result.records);
+        setEmployees(result.employees);
+        setBookings(result.bookings);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load attendance records."
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [loadData, selectedMonth]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    loadData(selectedMonth)
+      .then((result) => {
+        if (!cancelled) {
+          setRecords(result.records);
+          setEmployees(result.employees);
+          setBookings(result.bookings);
+          setError(null);
+        }
       })
-    );
+      .catch((err) => {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load attendance records."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loadData, selectedMonth]);
+
+  const showSuccess = (msg: string) => {
+    setSuccessMessage(msg);
+    setTimeout(() => {
+      setSuccessMessage((curr) => (curr === msg ? null : curr));
+    }, 4000);
   };
 
-  const columns: Column<AttendanceRecord>[] = [
+  const handleMonthChange = (nextMonth: string) => {
+    setSelectedMonth(nextMonth);
+    if (selectedDate && !selectedDate.startsWith(nextMonth)) {
+      setSelectedDate("");
+    }
+  };
+
+  const handleModalSubmit = async (values: AttendanceFormValues) => {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      throw new Error("Admin session expired. Please sign in again.");
+    }
+
+    const checkInIso = combineDateAndTime(
+      values.attendance_date,
+      values.check_in_time
+    );
+    const checkOutIso = combineDateAndTime(
+      values.attendance_date,
+      values.check_out_time
+    );
+
+    if (modalMode === "create") {
+      const duplicate = records.some(
+        (r) =>
+          r.employee_id === values.employee_id &&
+          r.attendance_date === values.attendance_date &&
+          r.duty_slot === values.duty_slot
+      );
+
+      if (duplicate) {
+        throw new Error(
+          `Attendance already exists for this employee on ${values.attendance_date} (${values.duty_slot} Duty). Use Correct instead.`
+        );
+      }
+
+      const { error: insertError } = await supabase
+        .from("attendance_records")
+        .insert({
+          employee_id: values.employee_id,
+          attendance_date: values.attendance_date,
+          duty_slot: values.duty_slot,
+          status: values.status,
+          check_in_time: checkInIso,
+          check_out_time: checkOutIso,
+          booking_id: values.booking_id || null,
+          marked_by: user.id,
+          remarks: values.remarks.trim() || null,
+        });
+
+      if (insertError) {
+        if (insertError.code === "23505") {
+          throw new Error(
+            "Duplicate attendance: this employee already has a record for this date and duty slot."
+          );
+        }
+        throw new Error(insertError.message);
+      }
+
+      setModalOpen(false);
+      await refreshData(values.attendance_date.slice(0, 7));
+      if (!values.attendance_date.startsWith(selectedMonth)) {
+        setSelectedMonth(values.attendance_date.slice(0, 7));
+      }
+      showSuccess("Attendance marked successfully.");
+      return;
+    }
+
+    if (!editingRecord) {
+      throw new Error("No attendance record selected for correction.");
+    }
+
+    const { error: updateError } = await supabase
+      .from("attendance_records")
+      .update({
+        status: values.status,
+        check_in_time: checkInIso,
+        check_out_time: checkOutIso,
+        booking_id: values.booking_id || null,
+        remarks: values.remarks.trim() || null,
+        corrected_by: user.id,
+        corrected_at: new Date().toISOString(),
+      })
+      .eq("id", editingRecord.id);
+
+    if (updateError) {
+      throw new Error(updateError.message);
+    }
+
+    setModalOpen(false);
+    setEditingRecord(null);
+    await refreshData();
+    showSuccess("Attendance correction saved with audit timestamp.");
+  };
+
+  const filteredRecords = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return records.filter((rec) => {
+      const matchesDate = !selectedDate || rec.attendance_date === selectedDate;
+      const matchesDuty = dutyFilter === "ALL" || rec.duty_slot === dutyFilter;
+      const matchesStatus =
+        statusFilter === "ALL" || rec.status === statusFilter;
+      const matchesSearch =
+        !q ||
+        (rec.employee?.full_name ?? "").toLowerCase().includes(q) ||
+        (rec.employee?.employee_code ?? "").toLowerCase().includes(q) ||
+        (rec.booking?.venue ?? "").toLowerCase().includes(q) ||
+        (rec.booking?.event_title ?? "").toLowerCase().includes(q) ||
+        (rec.remarks ?? "").toLowerCase().includes(q);
+      return matchesDate && matchesDuty && matchesStatus && matchesSearch;
+    });
+  }, [records, selectedDate, dutyFilter, statusFilter, search]);
+
+  const monthlySummary = useMemo<MonthlyAttendanceSummary[]>(() => {
+    const map = new Map<string, MonthlyAttendanceSummary>();
+
+    for (const emp of employees) {
+      map.set(emp.id, {
+        employeeId: emp.id,
+        employeeCode: emp.employee_code,
+        employeeName: emp.full_name,
+        presentCount: 0,
+        halfDayCount: 0,
+        absentCount: 0,
+        dayDuties: 0,
+        nightDuties: 0,
+        workingDays: 0,
+      });
+    }
+
+    for (const rec of records) {
+      const existing = map.get(rec.employee_id) ?? {
+        employeeId: rec.employee_id,
+        employeeCode: rec.employee?.employee_code ?? "—",
+        employeeName: rec.employee?.full_name ?? "Unknown",
+        presentCount: 0,
+        halfDayCount: 0,
+        absentCount: 0,
+        dayDuties: 0,
+        nightDuties: 0,
+        workingDays: 0,
+      };
+
+      if (rec.status === "Present") {
+        existing.presentCount += 1;
+        existing.workingDays += 1;
+      } else if (rec.status === "Half Day") {
+        existing.halfDayCount += 1;
+        existing.workingDays += 0.5;
+      } else {
+        existing.absentCount += 1;
+      }
+
+      if (rec.status !== "Absent") {
+        if (rec.duty_slot === "Day") existing.dayDuties += 1;
+        if (rec.duty_slot === "Night") existing.nightDuties += 1;
+      }
+
+      map.set(rec.employee_id, existing);
+    }
+
+    const q = search.trim().toLowerCase();
+    return Array.from(map.values()).filter(
+      (s) =>
+        !q ||
+        s.employeeName.toLowerCase().includes(q) ||
+        s.employeeCode.toLowerCase().includes(q)
+    );
+  }, [employees, records, search]);
+
+  const presentCount = filteredRecords.filter(
+    (r) => r.status === "Present"
+  ).length;
+  const halfDayCount = filteredRecords.filter(
+    (r) => r.status === "Half Day"
+  ).length;
+  const absentCount = filteredRecords.filter(
+    (r) => r.status === "Absent"
+  ).length;
+
+  const recordColumns: Column<DbAttendanceRecord>[] = [
     {
       key: "employee",
       header: "Staff Member",
       render: (rec) => (
         <div>
-          <p className="font-semibold text-foreground">{rec.employeeName}</p>
-          <p className="text-xs text-muted-foreground">{rec.role}</p>
+          <p className="font-semibold text-foreground">
+            {rec.employee?.full_name ?? "Unknown"}
+          </p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {rec.employee?.employee_code ?? "—"}
+          </p>
         </div>
       ),
     },
     {
-      key: "site",
-      header: "Duty Site / Location",
+      key: "date",
+      header: "Date & Duty",
       render: (rec) => (
-        <span className="text-xs text-muted-foreground">{rec.site}</span>
+        <div className="space-y-1">
+          <p className="font-mono text-xs text-foreground">
+            {rec.attendance_date}
+          </p>
+          <Badge variant={rec.duty_slot === "Day" ? "info" : "purple"}>
+            {rec.duty_slot === "Day" ? (
+              <Sun className="h-3 w-3" />
+            ) : (
+              <Moon className="h-3 w-3" />
+            )}
+            {rec.duty_slot} Duty
+          </Badge>
+        </div>
       ),
     },
     {
-      key: "checkIn",
-      header: "Check In",
-      render: (rec) => <span className="font-mono text-xs">{rec.checkIn}</span>,
+      key: "times",
+      header: "Check In / Out",
+      render: (rec) => (
+        <div className="font-mono text-xs text-muted-foreground">
+          <p>In: {formatTimeDisplay(rec.check_in_time)}</p>
+          <p>Out: {formatTimeDisplay(rec.check_out_time)}</p>
+        </div>
+      ),
     },
     {
-      key: "checkOut",
-      header: "Check Out",
-      render: (rec) => <span className="font-mono text-xs">{rec.checkOut}</span>,
+      key: "booking",
+      header: "Booking / Remarks",
+      render: (rec) => (
+        <div className="max-w-[220px] space-y-0.5 text-xs">
+          {rec.booking ? (
+            <p className="truncate font-medium text-violet-300">
+              {rec.booking.booking_code} · {rec.booking.venue}
+            </p>
+          ) : (
+            <p className="text-muted-foreground">Godown / General Duty</p>
+          )}
+          {rec.remarks && (
+            <p className="truncate text-muted-foreground">{rec.remarks}</p>
+          )}
+        </div>
+      ),
     },
     {
       key: "status",
       header: "Status",
       align: "center",
       render: (rec) => (
-        <Badge
-          variant={
-            rec.status === "Present"
-              ? "success"
-              : rec.status === "On Event"
-                ? "purple"
+        <div className="flex flex-col items-center gap-1">
+          <Badge
+            variant={
+              rec.status === "Present"
+                ? "success"
                 : rec.status === "Half Day"
                   ? "warning"
                   : "danger"
-          }
-        >
-          {rec.status}
-        </Badge>
+            }
+          >
+            {rec.status}
+          </Badge>
+          {rec.corrected_at && (
+            <span className="text-[10px] text-muted-foreground">Corrected</span>
+          )}
+        </div>
       ),
     },
     {
       key: "action",
-      header: "Quick Update",
+      header: "Action",
       align: "right",
       render: (rec) => (
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => cycleStatus(rec.id)}
+          onClick={() => {
+            setModalMode("edit");
+            setEditingRecord(rec);
+            setModalOpen(true);
+          }}
         >
-          Cycle Status
+          <Pencil className="h-3.5 w-3.5" />
+          Correct
         </Button>
       ),
     },
   ];
 
-  const presentCount = records.filter(
-    (r) => r.status === "Present" || r.status === "On Event"
-  ).length;
-  const halfDayCount = records.filter((r) => r.status === "Half Day").length;
-  const absentCount = records.filter((r) => r.status === "Absent").length;
+  const summaryColumns: Column<MonthlyAttendanceSummary>[] = [
+    {
+      key: "employee",
+      header: "Staff Member",
+      render: (s) => (
+        <div>
+          <p className="font-semibold text-foreground">{s.employeeName}</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {s.employeeCode}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "present",
+      header: "Present",
+      align: "center",
+      render: (s) => <Badge variant="success">{s.presentCount}</Badge>,
+    },
+    {
+      key: "halfDay",
+      header: "Half Day",
+      align: "center",
+      render: (s) => <Badge variant="warning">{s.halfDayCount}</Badge>,
+    },
+    {
+      key: "absent",
+      header: "Absent",
+      align: "center",
+      render: (s) => <Badge variant="danger">{s.absentCount}</Badge>,
+    },
+    {
+      key: "day",
+      header: "Day Duties",
+      align: "center",
+      render: (s) => (
+        <span className="font-mono text-xs text-sky-300">{s.dayDuties}</span>
+      ),
+    },
+    {
+      key: "night",
+      header: "Night Duties",
+      align: "center",
+      render: (s) => (
+        <span className="font-mono text-xs text-violet-300">
+          {s.nightDuties}
+        </span>
+      ),
+    },
+    {
+      key: "workingDays",
+      header: "Working Days",
+      align: "right",
+      render: (s) => (
+        <span className="font-bold text-foreground">{s.workingDays}</span>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Attendance"
-        description="Daily crew check-in tracking across godown prep and live event sites (Dec 08, 2026)."
+        description="Track Day & Night duty attendance, make Admin corrections, and review monthly employee summaries."
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void refreshData()}
+              disabled={loading}
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+              />
+              Refresh
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setModalMode("create");
+                setEditingRecord(null);
+                setModalOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Mark Attendance
+            </Button>
+          </>
+        }
       />
+
+      {error && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {successMessage && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-200">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+          <span>{successMessage}</span>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          label="Present / On Event"
+          label="Present"
           value={presentCount}
-          subtitle="Full-shift active crew"
+          subtitle="Filtered attendance entries"
           icon={UserCheck}
           tone="emerald"
         />
         <StatCard
           label="Half Day"
           value={halfDayCount}
-          subtitle="Partial godown shift"
+          subtitle="0.5 working day each"
           icon={Clock}
           tone="amber"
         />
         <StatCard
           label="Absent"
           value={absentCount}
-          subtitle="Leave or unscheduled"
+          subtitle="Marked absent"
           icon={UserX}
           tone="rose"
         />
       </div>
 
+      {/* View Switcher + Date / Month / Duty Filters */}
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface/95 p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant={activeTab === "records" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => setActiveTab("records")}
+          >
+            Attendance Log ({filteredRecords.length})
+          </Button>
+          <Button
+            variant={activeTab === "summary" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => setActiveTab("summary")}
+          >
+            <CalendarDays className="h-3.5 w-3.5" />
+            Monthly Summary ({selectedMonth})
+          </Button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-muted-foreground">Month:</span>
+            <input
+              type="month"
+              value={selectedMonth}
+              onChange={(e) => handleMonthChange(e.target.value)}
+              className="h-9 rounded-lg border border-border bg-surface-elevated px-2.5 text-xs text-foreground focus:border-brand focus:outline-none"
+            />
+          </div>
+
+          {activeTab === "records" && (
+            <>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">Date:</span>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="h-9 rounded-lg border border-border bg-surface-elevated px-2.5 text-xs text-foreground focus:border-brand focus:outline-none"
+                />
+                {selectedDate && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedDate("")}
+                  >
+                    Clear
+                  </Button>
+                )}
+              </div>
+
+              <select
+                value={dutyFilter}
+                onChange={(e) => setDutyFilter(e.target.value)}
+                className="h-9 rounded-lg border border-border bg-surface-elevated px-2.5 text-xs text-foreground focus:border-brand focus:outline-none"
+              >
+                <option value="ALL">All Duties</option>
+                <option value="Day">Day Duty</option>
+                <option value="Night">Night Duty</option>
+              </select>
+            </>
+          )}
+        </div>
+      </div>
+
       <SearchFilterBar
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search staff or event site..."
-        filterValue={statusFilter}
-        onFilterChange={setStatusFilter}
-        filterOptions={[
-          { label: "All", value: "ALL" },
-          { label: "Present", value: "Present" },
-          { label: "On Event", value: "On Event" },
-          { label: "Half Day", value: "Half Day" },
-          { label: "Absent", value: "Absent" },
-        ]}
+        searchPlaceholder="Search staff, booking venue, or remarks..."
+        filterValue={activeTab === "records" ? statusFilter : undefined}
+        onFilterChange={
+          activeTab === "records" ? setStatusFilter : undefined
+        }
+        filterOptions={
+          activeTab === "records"
+            ? [
+                { label: "All", value: "ALL" },
+                { label: "Present", value: "Present" },
+                { label: "Half Day", value: "Half Day" },
+                { label: "Absent", value: "Absent" },
+              ]
+            : undefined
+        }
       />
 
-      <DataTable
-        columns={columns}
-        data={filtered}
-        keyExtractor={(r) => r.id}
-      />
+      {loading ? (
+        <div className="flex items-center justify-center rounded-xl border border-border bg-surface/95 py-16 text-sm text-muted-foreground">
+          Loading attendance records from Supabase...
+        </div>
+      ) : activeTab === "records" ? (
+        <DataTable
+          columns={recordColumns}
+          data={filteredRecords}
+          keyExtractor={(r) => r.id}
+          emptyMessage="No attendance records match the selected month, date, or filters."
+        />
+      ) : (
+        <DataTable
+          columns={summaryColumns}
+          data={monthlySummary}
+          keyExtractor={(s) => s.employeeId}
+          emptyMessage="No employee attendance summary available for this month."
+        />
+      )}
+
+      {modalOpen && (
+        <AttendanceFormModal
+          key={`${modalMode}-${editingRecord?.id ?? "new"}`}
+          open={modalOpen}
+          mode={modalMode}
+          initialRecord={editingRecord}
+          defaultDate={selectedDate || todayStr}
+          employees={employees}
+          bookings={bookings}
+          onClose={() => {
+            setModalOpen(false);
+            setEditingRecord(null);
+          }}
+          onSubmit={handleModalSubmit}
+        />
+      )}
     </div>
+  );
+}
+
+export default function AttendancePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center rounded-xl border border-border bg-surface/95 py-16 text-sm text-muted-foreground">
+          Loading attendance module...
+        </div>
+      }
+    >
+      <AttendanceContent />
+    </Suspense>
   );
 }

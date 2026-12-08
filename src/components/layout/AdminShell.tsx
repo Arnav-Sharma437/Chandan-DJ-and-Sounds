@@ -1,0 +1,202 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Bell, Disc3, Menu, X } from "lucide-react";
+import { NAV_GROUPS } from "@/lib/navigation";
+import { APP_CONFIG } from "@/lib/constants";
+import { NOTIFICATIONS } from "@/data/mockData";
+import { cn } from "@/lib/cn";
+
+export function AdminShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const unreadCount = NOTIFICATIONS.filter((n) => n.unread).length;
+
+  const currentNav = NAV_GROUPS.flatMap((g) => g.items).find(
+    (item) => item.href === pathname
+  );
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col bg-sidebar text-foreground">
+      {/* Brand Header */}
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4">
+        <Link
+          href="/"
+          onClick={() => setMobileOpen(false)}
+          className="flex items-center gap-3"
+        >
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-brand/30">
+            <Disc3 className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold tracking-tight text-foreground">
+              {APP_CONFIG.name}
+            </p>
+            <p className="truncate text-[11px] font-medium text-violet-300/90">
+              Staff Management
+            </p>
+          </div>
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => setMobileOpen(false)}
+          className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+          aria-label="Close navigation menu"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      {/* Navigation Groups */}
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.title} className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+              {group.title}
+            </p>
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-all",
+                    isActive
+                      ? "bg-brand/18 text-violet-200 shadow-sm ring-1 ring-brand/35"
+                      : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                  )}
+                >
+                  <span className="flex items-center gap-2.5 truncate">
+                    <Icon
+                      className={cn(
+                        "h-4 w-4 shrink-0 transition-colors",
+                        isActive
+                          ? "text-violet-400"
+                          : "text-muted-foreground group-hover:text-foreground"
+                      )}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.badge && (
+                    <span
+                      className={cn(
+                        "ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+                        isActive
+                          ? "bg-brand text-white"
+                          : "bg-brand/20 text-violet-300"
+                      )}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+
+      {/* Sidebar Footer */}
+      <div className="border-t border-border p-3">
+        <div className="flex items-center gap-3 rounded-lg bg-surface-elevated/80 px-3 py-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/25 text-xs font-bold text-violet-200 ring-1 ring-brand/40">
+            CS
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-foreground">
+              Chandan Sharma
+            </p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              System Administrator
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen w-full">
+      {/* Desktop Sidebar */}
+      <aside className="hidden w-64 shrink-0 border-r border-border lg:block">
+        <div className="sticky top-0 h-screen">{sidebarContent}</div>
+      </aside>
+
+      {/* Mobile & Tablet Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative z-10 h-full w-72 max-w-[85vw] border-r border-border shadow-2xl">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-muted lg:hidden"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                {currentNav?.label ?? "Admin Portal"}
+              </p>
+              <p className="hidden text-xs text-muted-foreground sm:block">
+                Chandan DJ &amp; Sounds — Operations &amp; Crew HRM
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/notifications"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-brand/40 hover:text-foreground"
+              aria-label="Notifications"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white">
+                  {unreadCount}
+                </span>
+              )}
+            </Link>
+            <Link
+              href="/settings"
+              className="hidden items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-brand/40 sm:inline-flex"
+            >
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              Peak Season Active
+            </Link>
+          </div>
+        </header>
+
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-7xl">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}

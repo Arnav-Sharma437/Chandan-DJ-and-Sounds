@@ -11,18 +11,18 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-brand text-brand-foreground hover:bg-brand-hover focus-visible:ring-brand/40",
+    "bg-brand text-brand-foreground shadow-sm shadow-brand/25 hover:bg-brand-hover focus-visible:ring-brand/50",
   secondary:
-    "border border-border bg-surface text-foreground hover:bg-muted focus-visible:ring-border",
+    "border border-border bg-surface-elevated text-foreground hover:bg-muted focus-visible:ring-border",
   ghost:
-    "bg-transparent text-foreground hover:bg-muted focus-visible:ring-border",
+    "bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-border",
   danger:
     "bg-danger text-danger-foreground hover:bg-danger/90 focus-visible:ring-danger/40",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
   sm: "h-8 px-3 text-xs",
-  md: "h-10 px-4 text-sm",
+  md: "h-9.5 px-4 text-sm",
   lg: "h-11 px-5 text-base",
 };
 
@@ -37,7 +37,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all cursor-pointer",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         "disabled:pointer-events-none disabled:opacity-50",
         variantStyles[variant],

@@ -1,44 +1,34 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --surface: #ffffff;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --border: #e2e8f0;
-  --brand: #4f46e5;
-  --brand-hover: #4338ca;
+  --background: #070b16;
+  --foreground: #f1f5f9;
+  --surface: #0d1326;
+  --surface-elevated: #131c36;
+  --sidebar: #090e1d;
+  --muted: #16203d;
+  --muted-foreground: #94a3b8;
+  --border: #1e2949;
+  --brand: #8b5cf6;
+  --brand-hover: #7c3aed;
+  --brand-soft: rgba(139, 92, 246, 0.14);
   --brand-foreground: #ffffff;
-  --danger: #dc2626;
+  --danger: #f43f5e;
   --danger-foreground: #ffffff;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #09090b;
-    --foreground: #f4f4f5;
-    --surface: #111114;
-    --muted: #18181b;
-    --muted-foreground: #a1a1aa;
-    --border: #27272a;
-    --brand: #6366f1;
-    --brand-hover: #818cf8;
-    --brand-foreground: #ffffff;
-    --danger: #ef4444;
-    --danger-foreground: #ffffff;
-  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-sidebar: var(--sidebar);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
   --color-brand-foreground: var(--brand-foreground);
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
@@ -46,8 +36,41 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html {
+  color-scheme: dark;
+}
+
 body {
-  background: var(--background);
+  background: radial-gradient(
+      circle at 80% -10%,
+      rgba(139, 92, 246, 0.14),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 10% 20%,
+      rgba(56, 189, 248, 0.06),
+      transparent 35%
+    ),
+    var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27355c;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3b4f86;
 }

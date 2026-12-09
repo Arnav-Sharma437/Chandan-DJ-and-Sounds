@@ -84,7 +84,8 @@ export async function proxy(request: NextRequest) {
     return redirectResponse;
   }
 
-  const isEmployeeRoute = request.nextUrl.pathname.startsWith("/employee");
+  const isEmployeeRoute =
+    pathname === "/employee" || pathname.startsWith("/employee/");
 
   if (isLoginPage) {
     const dashboardUrl = request.nextUrl.clone();

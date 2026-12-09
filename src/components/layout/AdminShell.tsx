@@ -35,7 +35,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
     };
   }, [pathname]);
 
-  if (pathname === "/login" || pathname.startsWith("/employee")) {
+  if (
+    pathname === "/login" ||
+    pathname === "/employee" ||
+    pathname.startsWith("/employee/")
+  ) {
     return <>{children}</>;
   }
 

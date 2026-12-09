@@ -41,12 +41,12 @@ export function SearchFilterBar({
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}
-          className="h-9.5 w-full rounded-lg border border-border bg-surface-elevated pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+          className="h-10 w-full rounded-xl border border-border bg-surface-elevated pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
         />
       </div>
 
       {filterOptions && onFilterChange && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {filterOptions.map((opt) => {
             const active = filterValue === opt.value;
             return (
@@ -55,7 +55,7 @@ export function SearchFilterBar({
                 type="button"
                 onClick={() => onFilterChange(opt.value)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                  "shrink-0 rounded-xl px-3.5 py-2 text-xs font-medium transition-all active:scale-95 cursor-pointer",
                   active
                     ? "bg-brand text-brand-foreground shadow-sm shadow-brand/25"
                     : "border border-border bg-surface-elevated text-muted-foreground hover:bg-muted hover:text-foreground"

@@ -4,7 +4,17 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Disc3, LogOut, Menu, X } from "lucide-react";
+import {
+  Bell,
+  CalendarCheck2,
+  CalendarClock,
+  Disc3,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Users,
+  X,
+} from "lucide-react";
 import { NAV_GROUPS } from "@/lib/navigation";
 import { APP_CONFIG } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
@@ -253,9 +263,56 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="flex-1 px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-6 lg:pb-8">
           <div className="mx-auto w-full max-w-7xl">{children}</div>
         </main>
+
+        {/* Native Mobile App Bottom Navigation */}
+        <nav
+          aria-label="Mobile navigation"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 backdrop-blur-lg pb-[env(safe-area-inset-bottom)] lg:hidden"
+        >
+          <div className="grid h-16 grid-cols-5 items-center px-1">
+            {[
+              { label: "Home", href: "/", icon: LayoutDashboard },
+              { label: "Employees", href: "/employees", icon: Users },
+              { label: "Attendance", href: "/attendance", icon: CalendarCheck2 },
+              { label: "Bookings", href: "/bookings", icon: CalendarClock },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active =
+                tab.href === "/"
+                  ? pathname === "/"
+                  : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-transform active:scale-95",
+                    active ? "text-brand-light" : "text-muted-foreground"
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "h-5 w-5",
+                      active ? "text-brand-light" : "text-muted-foreground"
+                    )}
+                  />
+                  <span className="truncate">{tab.label}</span>
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-muted-foreground transition-transform active:scale-95 cursor-pointer"
+            >
+              <Menu className="h-5 w-5" />
+              <span>More</span>
+            </button>
+          </div>
+        </nav>
       </div>
     </div>
   );

@@ -343,7 +343,7 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main className="flex-1 p-4 lg:p-6">
+          <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6">
             {loading ? (
               <div className="flex min-h-[50vh] items-center justify-center">
                 <div className="text-center space-y-2">
@@ -387,6 +387,66 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
               children
             )}
           </main>
+
+          {/* Native Mobile App Bottom Navigation */}
+          <nav
+            aria-label="Employee mobile navigation"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 backdrop-blur-lg pb-[env(safe-area-inset-bottom)] lg:hidden"
+          >
+            <div className="grid h-16 grid-cols-5 items-center px-1">
+              {[
+                { label: "Home", href: "/employee", icon: LayoutDashboard },
+                {
+                  label: "Attendance",
+                  href: "/employee/attendance",
+                  icon: CalendarCheck2,
+                },
+                {
+                  label: "Bookings",
+                  href: "/employee/bookings",
+                  icon: CalendarClock,
+                },
+                {
+                  label: "Salary",
+                  href: "/employee/salary",
+                  icon: IndianRupee,
+                },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const active = isActiveRoute(tab.href);
+                const locked =
+                  needsRulesAcceptance && tab.href !== "/employee/rules";
+                return (
+                  <Link
+                    key={tab.href}
+                    href={locked ? "/employee/rules?required=1" : tab.href}
+                    className={`flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-transform active:scale-95 ${
+                      active
+                        ? "text-brand-light"
+                        : locked
+                        ? "text-muted-foreground/40"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    <Icon
+                      className={`h-5 w-5 ${
+                        active ? "text-brand-light" : "text-muted-foreground"
+                      }`}
+                    />
+                    <span className="truncate">{tab.label}</span>
+                  </Link>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                className="flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-muted-foreground transition-transform active:scale-95 cursor-pointer"
+              >
+                <Menu className="h-5 w-5" />
+                <span>More</span>
+              </button>
+            </div>
+          </nav>
         </div>
       </div>
     </EmployeeContext.Provider>

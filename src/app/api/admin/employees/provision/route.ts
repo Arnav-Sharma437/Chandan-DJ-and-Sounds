@@ -57,11 +57,20 @@ export async function POST(request: Request) {
 
     const body = (await request.json().catch(() => null)) as {
       employeeId?: string;
+      pin?: string;
     } | null;
 
     if (!body?.employeeId) {
       return NextResponse.json(
         { error: "employeeId is required." },
+        { status: 400 }
+      );
+    }
+
+    const cleanPin = body.pin?.trim() ?? "";
+    if (cleanPin && cleanPin.length < 6) {
+      return NextResponse.json(
+        { error: "Login PIN / Password must be at least 6 characters." },
         { status: 400 }
       );
     }
@@ -101,16 +110,29 @@ export async function POST(request: Request) {
     let targetProfileId = employee.profile_id as string | null;
 
     if (targetProfileId) {
-      // Update existing Auth user's phone if needed
+      // Update existing Auth user's phone (and password if a new PIN was supplied)
+      const updatePayload: {
+        phone: string;
+        phone_confirm: boolean;
+        password?: string;
+        user_metadata: { full_name: string; employee_code: string };
+      } = {
+        phone: normalizedPhone,
+        phone_confirm: true,
+        user_metadata: {
+          full_name: employee.full_name,
+          employee_code: employee.employee_code,
+        },
+      };
+      if (cleanPin) {
+        updatePayload.password = cleanPin;
+      }
+
       const { error: updateAuthError } =
-        await adminSupabase.auth.admin.updateUserById(targetProfileId, {
-          phone: normalizedPhone,
-          phone_confirm: true,
-          user_metadata: {
-            full_name: employee.full_name,
-            employee_code: employee.employee_code,
-          },
-        });
+        await adminSupabase.auth.admin.updateUserById(
+          targetProfileId,
+          updatePayload
+        );
 
       if (updateAuthError) {
         return NextResponse.json(
@@ -119,11 +141,22 @@ export async function POST(request: Request) {
         );
       }
     } else {
-      // Create new confirmed Phone Auth user for this Admin-created employee
+      if (!cleanPin || cleanPin.length < 6) {
+        return NextResponse.json(
+          {
+            error:
+              "A 6+ character Login PIN / Password is required to provision a new Employee login.",
+          },
+          { status: 400 }
+        );
+      }
+
+      // Create new confirmed Phone + PIN Auth user for this Admin-created employee
       const { data: createdUser, error: createAuthError } =
         await adminSupabase.auth.admin.createUser({
           phone: normalizedPhone,
           phone_confirm: true,
+          password: cleanPin,
           user_metadata: {
             full_name: employee.full_name,
             employee_code: employee.employee_code,

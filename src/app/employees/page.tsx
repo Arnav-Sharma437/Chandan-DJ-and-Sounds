@@ -43,15 +43,15 @@ export default function EmployeesPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
-  const [provisioningId, setProvisioningId] = useState<string | null>(null);
 
   const provisionEmployeeLogin = async (
-    employeeId: string
+    employeeId: string,
+    pin?: string
   ): Promise<{ ok: boolean; error?: string }> => {
     const res = await fetch("/api/admin/employees/provision", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ employeeId }),
+      body: JSON.stringify({ employeeId, pin }),
     });
     const json = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
@@ -60,25 +60,10 @@ export default function EmployeesPage() {
     if (!res.ok || !json.ok) {
       return {
         ok: false,
-        error: json.error ?? "Failed to provision employee OTP login.",
+        error: json.error ?? "Failed to provision employee login.",
       };
     }
     return { ok: true };
-  };
-
-  const handleManualProvision = async (emp: DbEmployeeWithSignedPhoto) => {
-    setProvisioningId(emp.id);
-    setError(null);
-    const result = await provisionEmployeeLogin(emp.id);
-    setProvisioningId(null);
-    if (!result.ok) {
-      setError(result.error ?? "Failed to provision employee OTP login.");
-      return;
-    }
-    await fetchEmployees();
-    showSuccess(
-      `Provisioned Mobile OTP login for ${emp.full_name} (${emp.phone}).`
-    );
   };
   const [editingEmployee, setEditingEmployee] =
     useState<DbEmployeeWithSignedPhoto | null>(null);
@@ -255,17 +240,20 @@ export default function EmployeesPage() {
         }
       }
 
-      const provisionResult = await provisionEmployeeLogin(created.id);
+      const provisionResult = await provisionEmployeeLogin(
+        created.id,
+        values.login_pin
+      );
 
       setModalOpen(false);
       await fetchEmployees();
       if (!provisionResult.ok) {
         setError(
-          `Employee saved, but OTP login provisioning needs attention: ${provisionResult.error}`
+          `Employee saved, but Mobile + PIN login setup needs attention: ${provisionResult.error}`
         );
       } else {
         showSuccess(
-          `Added ${payload.full_name} (${payload.employee_code}) and provisioned Mobile OTP login.`
+          `Added ${payload.full_name} (${payload.employee_code}) with Mobile + PIN login.`
         );
       }
       return;
@@ -292,14 +280,17 @@ export default function EmployeesPage() {
       throw new Error(updateError.message);
     }
 
-    const provisionResult = await provisionEmployeeLogin(editingEmployee.id);
+    const provisionResult = await provisionEmployeeLogin(
+      editingEmployee.id,
+      values.login_pin
+    );
 
     setModalOpen(false);
     setEditingEmployee(null);
     await fetchEmployees();
     if (!provisionResult.ok) {
       setError(
-        `Employee updated, but OTP login sync needs attention: ${provisionResult.error}`
+        `Employee updated, but login sync needs attention: ${provisionResult.error}`
       );
     } else {
       showSuccess(`Updated ${payload.full_name} (${payload.employee_code}).`);
@@ -445,7 +436,7 @@ export default function EmployeesPage() {
             {emp.status}
           </Badge>
           <Badge variant={emp.profile_id ? "purple" : "warning"}>
-            {emp.profile_id ? "OTP Ready" : "OTP Not Linked"}
+            {emp.profile_id ? "Login Ready" : "PIN Not Set"}
           </Badge>
         </div>
       ),
@@ -460,10 +451,13 @@ export default function EmployeesPage() {
             <Button
               variant="secondary"
               size="sm"
-              disabled={provisioningId === emp.id}
-              onClick={() => void handleManualProvision(emp)}
+              onClick={() => {
+                setModalMode("edit");
+                setEditingEmployee(emp);
+                setModalOpen(true);
+              }}
             >
-              {provisioningId === emp.id ? "Linking..." : "Provision OTP"}
+              Set Login PIN
             </Button>
           )}
           <Button

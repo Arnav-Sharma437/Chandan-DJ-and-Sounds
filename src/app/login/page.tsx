@@ -98,13 +98,11 @@ function LoginPortal() {
   const [pendingAcceptance, setPendingAcceptance] =
     useState<PendingRulesAcceptance | null>(null);
 
-  // Employee Mobile OTP state
+  // Employee Mobile + PIN/Password state
   const [phoneInput, setPhoneInput] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
-  const [sendingOtp, setSendingOtp] = useState(false);
-  const [verifyingOtp, setVerifyingOtp] = useState(false);
-  const [otpMessage, setOtpMessage] = useState<string | null>(null);
+  const [employeePin, setEmployeePin] = useState("");
+  const [showEmployeePin, setShowEmployeePin] = useState(false);
+  const [employeeLoading, setEmployeeLoading] = useState(false);
 
   // Admin Email/Password state
   const [email, setEmail] = useState("");
@@ -183,59 +181,7 @@ function LoginPortal() {
     setEmployeeStep("otp");
   };
 
-  const handleSendOtp = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError(null);
-    setOtpMessage(null);
-
-    if (!pendingAcceptance) {
-      setEmployeeStep("rules");
-      setError("Please accept the Rules & Regulations and sign first.");
-      return;
-    }
-
-    const normalizedPhone = normalizePhoneNumber(phoneInput);
-    if (!normalizedPhone) {
-      setError(
-        "Enter a valid 10-digit mobile number (e.g. 9876543210) or E.164 format (+91...)."
-      );
-      return;
-    }
-
-    setSendingOtp(true);
-    try {
-      const supabase = createClient();
-      const { error: otpError } = await supabase.auth.signInWithOtp({
-        phone: normalizedPhone,
-        options: {
-          shouldCreateUser: false,
-        },
-      });
-
-      if (otpError) {
-        const lower = otpError.message.toLowerCase();
-        if (lower.includes("signups not allowed")) {
-          setError(
-            "This mobile number is not registered for Employee Portal access. Contact Admin to register and provision your mobile number."
-          );
-        } else {
-          setError(otpError.message);
-        }
-        return;
-      }
-
-      setOtpSent(true);
-      setOtpMessage(
-        `OTP sent to ${normalizedPhone}. Enter the 6-digit code below.`
-      );
-    } catch {
-      setError("Unable to send OTP right now. Please try again.");
-    } finally {
-      setSendingOtp(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e: FormEvent<HTMLFormElement>) => {
+  const handleEmployeeLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
 
@@ -261,28 +207,32 @@ function LoginPortal() {
 
     const normalizedPhone = normalizePhoneNumber(phoneInput);
     if (!normalizedPhone) {
-      setError("Invalid mobile number.");
+      setError(
+        "Enter a valid 10-digit mobile number (e.g. 9876543210) or E.164 format (+91...)."
+      );
       return;
     }
 
-    const cleanedOtp = otpCode.trim();
-    if (!/^\d{4,8}$/.test(cleanedOtp)) {
-      setError("Please enter the valid OTP received on your mobile.");
+    const cleanedPin = employeePin.trim();
+    if (cleanedPin.length < 6) {
+      setError("Please enter your 6+ character Login PIN / Password.");
       return;
     }
 
-    setVerifyingOtp(true);
+    setEmployeeLoading(true);
     try {
       const supabase = createClient();
-      const { data, error: verifyError } = await supabase.auth.verifyOtp({
-        phone: normalizedPhone,
-        token: cleanedOtp,
-        type: "sms",
-      });
+      const { data, error: signInError } =
+        await supabase.auth.signInWithPassword({
+          phone: normalizedPhone,
+          password: cleanedPin,
+        });
 
-      if (verifyError || !data.user) {
-        setError(verifyError?.message ?? "Invalid or expired OTP.");
-        setVerifyingOtp(false);
+      if (signInError || !data.user) {
+        setError(
+          signInError?.message ?? "Invalid mobile number or login PIN."
+        );
+        setEmployeeLoading(false);
         return;
       }
 
@@ -298,7 +248,7 @@ function LoginPortal() {
         setError(
           "Access denied. This mobile login is restricted to authorized Employee accounts."
         );
-        setVerifyingOtp(false);
+        setEmployeeLoading(false);
         return;
       }
 
@@ -314,7 +264,7 @@ function LoginPortal() {
         setError(
           "Access denied. No employee record is linked to this account."
         );
-        setVerifyingOtp(false);
+        setEmployeeLoading(false);
         return;
       }
 
@@ -323,7 +273,7 @@ function LoginPortal() {
         setError(
           "Access denied. Your employee account is Inactive. Please contact Admin."
         );
-        setVerifyingOtp(false);
+        setEmployeeLoading(false);
         return;
       }
 
@@ -357,7 +307,7 @@ function LoginPortal() {
           setError(
             `Signed in, but failed to save rules agreement: ${acceptError.message}`
           );
-          setVerifyingOtp(false);
+          setEmployeeLoading(false);
           return;
         }
       }
@@ -371,8 +321,8 @@ function LoginPortal() {
       router.replace("/employee");
       router.refresh();
     } catch {
-      setError("Unable to verify OTP right now. Please try again.");
-      setVerifyingOtp(false);
+      setError("Unable to sign in right now. Please try again.");
+      setEmployeeLoading(false);
     }
   };
 
@@ -529,7 +479,7 @@ function LoginPortal() {
               className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-light hover:underline cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Employee Rules &amp; Mobile OTP Login
+              Back to Employee Rules &amp; Mobile Login
             </button>
           </div>
         </CardContent>
@@ -646,7 +596,7 @@ function LoginPortal() {
               className="w-full"
               onClick={handleAcceptRulesAndContinue}
             >
-              Accept &amp; Continue to Mobile OTP Login
+              Accept &amp; Continue to Employee Login
             </Button>
           </div>
         </CardContent>
@@ -654,7 +604,7 @@ function LoginPortal() {
     );
   }
 
-  // Employee Step 2: Mobile OTP Login (only revealed after rules acceptance + signature)
+  // Employee Step 2: Mobile Number + PIN Login (only revealed after rules acceptance + signature)
   return (
     <Card className="w-full max-w-md border-border/90 shadow-2xl shadow-black/40">
       <CardHeader className="space-y-3 text-center">
@@ -669,11 +619,11 @@ function LoginPortal() {
             </Badge>
           </div>
           <CardTitle className="pt-1 text-xl font-bold">
-            Employee Mobile OTP Login
+            Employee Mobile Login
           </CardTitle>
           <CardDescription>
-            Step 2 of 2: Enter your registered mobile number to receive a
-            one-time password.
+            Step 2 of 2: Enter your registered mobile number and Admin-assigned
+            Login PIN.
           </CardDescription>
         </div>
       </CardHeader>
@@ -686,14 +636,7 @@ function LoginPortal() {
           </div>
         )}
 
-        {otpMessage && (
-          <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-            <span>{otpMessage}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSendOtp} className="space-y-3">
+        <form onSubmit={handleEmployeeLogin} className="space-y-3.5">
           <div className="space-y-1.5">
             <label
               htmlFor="employee-phone"
@@ -707,88 +650,59 @@ function LoginPortal() {
                 id="employee-phone"
                 type="tel"
                 required
-                disabled={otpSent}
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
                 placeholder="9876543210 or +919876543210"
-                className="h-10 w-full rounded-lg border border-border bg-surface-elevated pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-70"
+                className="h-10 w-full rounded-lg border border-border bg-surface-elevated pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
               />
             </div>
           </div>
 
-          {!otpSent && (
-            <Button
-              type="submit"
-              disabled={sendingOtp}
-              className="w-full"
-              size="lg"
+          <div className="space-y-1.5">
+            <label
+              htmlFor="employee-pin"
+              className="text-xs font-medium text-muted-foreground"
             >
-              {sendingOtp ? "Sending OTP..." : "Send OTP"}
-            </Button>
-          )}
+              Login PIN / Password
+            </label>
+            <div className="relative">
+              <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                id="employee-pin"
+                type={showEmployeePin ? "text" : "password"}
+                required
+                minLength={6}
+                value={employeePin}
+                onChange={(e) => setEmployeePin(e.target.value)}
+                placeholder="Enter your 6+ digit PIN"
+                className="h-10 w-full rounded-lg border border-border bg-surface-elevated pl-9 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+              />
+              <button
+                type="button"
+                onClick={() => setShowEmployeePin((prev) => !prev)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                aria-label={showEmployeePin ? "Hide PIN" : "Show PIN"}
+              >
+                {showEmployeePin ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <Button
+            type="submit"
+            disabled={employeeLoading}
+            className="w-full"
+            size="lg"
+          >
+            {employeeLoading
+              ? "Signing In & Saving Agreement..."
+              : "Sign In to Employee Dashboard"}
+          </Button>
         </form>
-
-        {otpSent && (
-          <form onSubmit={handleVerifyOtp} className="space-y-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="employee-otp"
-                className="text-xs font-medium text-muted-foreground"
-              >
-                Enter OTP Code
-              </label>
-              <div className="relative">
-                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  id="employee-otp"
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
-                  placeholder="6-digit OTP"
-                  className="h-10 w-full rounded-lg border border-border bg-surface-elevated pl-9 pr-3 text-sm tracking-widest text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
-                />
-              </div>
-            </div>
-
-            <Button
-              type="submit"
-              disabled={verifyingOtp}
-              className="w-full"
-              size="lg"
-            >
-              {verifyingOtp
-                ? "Verifying OTP & Saving Agreement..."
-                : "Verify OTP & Sign In"}
-            </Button>
-
-            <div className="flex items-center justify-between text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setOtpSent(false);
-                  setOtpCode("");
-                  setOtpMessage(null);
-                  setError(null);
-                }}
-                className="text-muted-foreground hover:text-foreground cursor-pointer"
-              >
-                Change Mobile Number
-              </button>
-              <button
-                type="button"
-                disabled={sendingOtp}
-                onClick={(e) =>
-                  handleSendOtp(e as unknown as FormEvent<HTMLFormElement>)
-                }
-                className="font-medium text-brand-light hover:underline cursor-pointer"
-              >
-                {sendingOtp ? "Sending..." : "Resend OTP"}
-              </button>
-            </div>
-          </form>
-        )}
 
         <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
           <button

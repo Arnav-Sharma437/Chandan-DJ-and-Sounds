@@ -38,6 +38,7 @@ function getInitialValues(
         employee.daily_wage !== null ? String(employee.daily_wage) : "",
       joining_date: employee.joining_date,
       status: employee.status,
+      login_pin: "",
     };
   }
 
@@ -51,6 +52,7 @@ function getInitialValues(
     daily_wage: "",
     joining_date: new Date().toISOString().slice(0, 10),
     status: "Active",
+    login_pin: "",
   };
 }
 
@@ -339,6 +341,30 @@ export function EmployeeFormModal({
                 <option value="Inactive">Inactive</option>
               </select>
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              Employee Login PIN / Password{" "}
+              {mode === "create" || !initialEmployee?.profile_id
+                ? "* (min 6 characters)"
+                : "(Optional — leave blank to keep existing PIN)"}
+            </label>
+            <input
+              type="text"
+              minLength={6}
+              required={mode === "create" || !initialEmployee?.profile_id}
+              value={values.login_pin ?? ""}
+              onChange={(e) =>
+                setValues((v) => ({ ...v, login_pin: e.target.value }))
+              }
+              placeholder={
+                mode === "create" || !initialEmployee?.profile_id
+                  ? "e.g. 123456"
+                  : "Enter new 6+ char PIN to reset"
+              }
+              className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+            />
           </div>
 
           <div className="space-y-1.5">

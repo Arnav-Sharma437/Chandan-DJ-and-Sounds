@@ -32,4 +32,5 @@ export interface EmployeeFormValues {
   daily_wage: string;
   joining_date: string;
   status: DbEmploymentStatus;
+  login_pin?: string;
 }

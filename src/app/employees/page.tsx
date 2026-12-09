@@ -43,6 +43,43 @@ export default function EmployeesPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
+  const [provisioningId, setProvisioningId] = useState<string | null>(null);
+
+  const provisionEmployeeLogin = async (
+    employeeId: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const res = await fetch("/api/admin/employees/provision", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ employeeId }),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+    };
+    if (!res.ok || !json.ok) {
+      return {
+        ok: false,
+        error: json.error ?? "Failed to provision employee OTP login.",
+      };
+    }
+    return { ok: true };
+  };
+
+  const handleManualProvision = async (emp: DbEmployeeWithSignedPhoto) => {
+    setProvisioningId(emp.id);
+    setError(null);
+    const result = await provisionEmployeeLogin(emp.id);
+    setProvisioningId(null);
+    if (!result.ok) {
+      setError(result.error ?? "Failed to provision employee OTP login.");
+      return;
+    }
+    await fetchEmployees();
+    showSuccess(
+      `Provisioned Mobile OTP login for ${emp.full_name} (${emp.phone}).`
+    );
+  };
   const [editingEmployee, setEditingEmployee] =
     useState<DbEmployeeWithSignedPhoto | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -195,9 +232,19 @@ export default function EmployeesPage() {
         }
       }
 
+      const provisionResult = await provisionEmployeeLogin(created.id);
+
       setModalOpen(false);
       await fetchEmployees();
-      showSuccess(`Added ${payload.full_name} (${payload.employee_code}).`);
+      if (!provisionResult.ok) {
+        setError(
+          `Employee saved, but OTP login provisioning needs attention: ${provisionResult.error}`
+        );
+      } else {
+        showSuccess(
+          `Added ${payload.full_name} (${payload.employee_code}) and provisioned Mobile OTP login.`
+        );
+      }
       return;
     }
 
@@ -222,10 +269,18 @@ export default function EmployeesPage() {
       throw new Error(updateError.message);
     }
 
+    const provisionResult = await provisionEmployeeLogin(editingEmployee.id);
+
     setModalOpen(false);
     setEditingEmployee(null);
     await fetchEmployees();
-    showSuccess(`Updated ${payload.full_name} (${payload.employee_code}).`);
+    if (!provisionResult.ok) {
+      setError(
+        `Employee updated, but OTP login sync needs attention: ${provisionResult.error}`
+      );
+    } else {
+      showSuccess(`Updated ${payload.full_name} (${payload.employee_code}).`);
+    }
   };
 
   const handleToggleStatus = async (emp: DbEmployeeWithSignedPhoto) => {
@@ -362,9 +417,14 @@ export default function EmployeesPage() {
       header: "Status",
       align: "center",
       render: (emp) => (
-        <Badge variant={emp.status === "Active" ? "success" : "default"}>
-          {emp.status}
-        </Badge>
+        <div className="flex flex-col items-start gap-1">
+          <Badge variant={emp.status === "Active" ? "success" : "default"}>
+            {emp.status}
+          </Badge>
+          <Badge variant={emp.profile_id ? "purple" : "warning"}>
+            {emp.profile_id ? "OTP Ready" : "OTP Not Linked"}
+          </Badge>
+        </div>
       ),
     },
     {
@@ -373,6 +433,16 @@ export default function EmployeesPage() {
       align: "right",
       render: (emp) => (
         <div className="inline-flex items-center gap-1.5">
+          {!emp.profile_id && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={provisioningId === emp.id}
+              onClick={() => void handleManualProvision(emp)}
+            >
+              {provisioningId === emp.id ? "Linking..." : "Provision OTP"}
+            </Button>
+          )}
           <Button
             variant="secondary"
             size="sm"

@@ -213,7 +213,14 @@ function LoginPortal() {
       });
 
       if (otpError) {
-        setError(otpError.message);
+        const lower = otpError.message.toLowerCase();
+        if (lower.includes("signups not allowed")) {
+          setError(
+            "This mobile number is not registered for Employee Portal access. Contact Admin to register and provision your mobile number."
+          );
+        } else {
+          setError(otpError.message);
+        }
         return;
       }
 

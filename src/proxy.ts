@@ -45,9 +45,21 @@ export async function proxy(request: NextRequest) {
     .eq("id", user.id)
     .maybeSingle();
 
-  const isAdmin = profile?.app_role === "admin";
+  const role = profile?.app_role;
+  const isAdmin = role === "admin";
+  let isValidEmployee = false;
 
-  if (!isAdmin) {
+  if (role === "employee") {
+    const { data: employeeRecord } = await supabase
+      .from("employees")
+      .select("id")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    isValidEmployee = Boolean(employeeRecord?.id);
+  }
+
+  if (!isAdmin && !isValidEmployee) {
     await supabase.auth.signOut();
     if (isLoginPage) {
       return supabaseResponse;
@@ -62,11 +74,27 @@ export async function proxy(request: NextRequest) {
     return redirectResponse;
   }
 
+  const isEmployeeRoute = request.nextUrl.pathname.startsWith("/employee");
+
   if (isLoginPage) {
     const dashboardUrl = request.nextUrl.clone();
-    dashboardUrl.pathname = "/";
+    dashboardUrl.pathname = isAdmin ? "/" : "/employee";
     dashboardUrl.search = "";
     return NextResponse.redirect(dashboardUrl);
+  }
+
+  if (isValidEmployee && !isEmployeeRoute) {
+    const employeeUrl = request.nextUrl.clone();
+    employeeUrl.pathname = "/employee";
+    employeeUrl.search = "";
+    return NextResponse.redirect(employeeUrl);
+  }
+
+  if (isAdmin && isEmployeeRoute) {
+    const adminUrl = request.nextUrl.clone();
+    adminUrl.pathname = "/";
+    adminUrl.search = "";
+    return NextResponse.redirect(adminUrl);
   }
 
   return supabaseResponse;

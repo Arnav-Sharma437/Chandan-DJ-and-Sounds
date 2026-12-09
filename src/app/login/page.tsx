@@ -46,17 +46,46 @@ function AdminLoginForm() {
         .eq("id", data.user.id)
         .maybeSingle();
 
-      if (profileError || profile?.app_role !== "admin") {
+      if (profileError || !profile) {
         await supabase.auth.signOut();
         setError(
-          "Access denied. This portal is restricted to Admin accounts only."
+          "Access denied. No valid staff or admin profile found for this account."
         );
         setLoading(false);
         return;
       }
 
-      router.replace("/");
-      router.refresh();
+      if (profile.app_role === "admin") {
+        router.replace("/");
+        router.refresh();
+        return;
+      }
+
+      if (profile.app_role === "employee") {
+        const { data: employeeRecord, error: employeeError } = await supabase
+          .from("employees")
+          .select("id")
+          .eq("profile_id", data.user.id)
+          .maybeSingle();
+
+        if (employeeError || !employeeRecord?.id) {
+          await supabase.auth.signOut();
+          setError(
+            "Access denied. Your account is not linked to an active employee record. Contact Admin."
+          );
+          setLoading(false);
+          return;
+        }
+
+        router.replace("/employee");
+        router.refresh();
+        return;
+      }
+
+      await supabase.auth.signOut();
+      setError("Access denied. Unrecognized account role.");
+      setLoading(false);
+      return;
     } catch {
       setError("Unable to sign in right now. Please try again.");
       setLoading(false);
@@ -73,14 +102,14 @@ function AdminLoginForm() {
           <div className="flex justify-center">
             <Badge variant="purple">
               <ShieldCheck className="h-3 w-3" />
-              Admin Portal
+              Staff &amp; Admin Portal
             </Badge>
           </div>
           <CardTitle className="pt-1 text-xl font-bold">
             {APP_CONFIG.name}
           </CardTitle>
           <CardDescription>
-            Sign in with your Administrator credentials to manage staff, bookings, and payroll.
+            Sign in with your Admin or Employee account credentials.
           </CardDescription>
         </div>
       </CardHeader>
@@ -99,7 +128,7 @@ function AdminLoginForm() {
               htmlFor="admin-email"
               className="text-xs font-medium text-muted-foreground"
             >
-              Admin Email
+              Email Address
             </label>
             <div className="relative">
               <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -110,7 +139,7 @@ function AdminLoginForm() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@chandandjsounds.com"
+                placeholder="you@chandandjsounds.com"
                 className="h-10 w-full rounded-lg border border-border bg-surface-elevated pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
               />
             </div>

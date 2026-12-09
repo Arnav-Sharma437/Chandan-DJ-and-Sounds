@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
+  KeyRound,
   MapPin,
   Pencil,
   Phone,
@@ -11,6 +12,7 @@ import {
   RefreshCw,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import {
   Badge,
@@ -30,10 +32,15 @@ import type {
   EmployeeFormValues,
 } from "@/types/employee";
 
+import type { EmployeeAuthStatusInfo } from "@/app/api/admin/employees/provision/route";
+
 const PHOTO_BUCKET = "employee-photos";
 
 export default function EmployeesPage() {
   const [employees, setEmployees] = useState<DbEmployeeWithSignedPhoto[]>([]);
+  const [authStatuses, setAuthStatuses] = useState<
+    Record<string, EmployeeAuthStatusInfo>
+  >({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -43,6 +50,33 @@ export default function EmployeesPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
+
+  // Secure Admin PIN Reset Modal state
+  const [pinModalEmployee, setPinModalEmployee] =
+    useState<DbEmployeeWithSignedPhoto | null>(null);
+  const [resetPinValue, setResetPinValue] = useState("");
+  const [resettingPin, setResettingPin] = useState(false);
+  const [resetPinError, setResetPinError] = useState<string | null>(null);
+
+  const loadAuthStatuses = useCallback(async (): Promise<
+    Record<string, EmployeeAuthStatusInfo> | null
+  > => {
+    try {
+      const res = await fetch("/api/admin/employees/provision", {
+        method: "GET",
+      });
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        statuses?: Record<string, EmployeeAuthStatusInfo>;
+      } | null;
+      if (res.ok && json?.ok && json.statuses) {
+        return json.statuses;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }, []);
 
   const provisionEmployeeLogin = async (
     employeeId: string,
@@ -125,8 +159,14 @@ export default function EmployeesPage() {
     setLoading(true);
     setError(null);
     try {
-      const withPhotos = await loadEmployees();
+      const [withPhotos, statuses] = await Promise.all([
+        loadEmployees(),
+        loadAuthStatuses(),
+      ]);
       setEmployees(withPhotos);
+      if (statuses) {
+        setAuthStatuses(statuses);
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -136,14 +176,17 @@ export default function EmployeesPage() {
     } finally {
       setLoading(false);
     }
-  }, [loadEmployees]);
+  }, [loadAuthStatuses, loadEmployees]);
 
   useEffect(() => {
     let cancelled = false;
-    loadEmployees()
-      .then((withPhotos) => {
+    Promise.all([loadEmployees(), loadAuthStatuses()])
+      .then(([withPhotos, statuses]) => {
         if (!cancelled) {
           setEmployees(withPhotos);
+          if (statuses) {
+            setAuthStatuses(statuses);
+          }
           setError(null);
         }
       })
@@ -165,7 +208,7 @@ export default function EmployeesPage() {
     return () => {
       cancelled = true;
     };
-  }, [loadEmployees]);
+  }, [loadAuthStatuses, loadEmployees]);
 
   const showSuccess = (msg: string) => {
     setSuccessMessage(msg);
@@ -430,36 +473,50 @@ export default function EmployeesPage() {
       key: "status",
       header: "Status",
       align: "center",
-      render: (emp) => (
-        <div className="flex flex-col items-start gap-1">
-          <Badge variant={emp.status === "Active" ? "success" : "default"}>
-            {emp.status}
-          </Badge>
-          <Badge variant={emp.profile_id ? "purple" : "warning"}>
-            {emp.profile_id ? "Login Ready" : "PIN Not Set"}
-          </Badge>
-        </div>
-      ),
+      render: (emp) => {
+        const authInfo = authStatuses[emp.id];
+        const isReady = authInfo
+          ? authInfo.provisioned && authInfo.pinConfigured
+          : Boolean(emp.profile_id);
+
+        return (
+          <div className="flex flex-col items-start gap-1">
+            <Badge variant={emp.status === "Active" ? "success" : "default"}>
+              {emp.status}
+            </Badge>
+            <Badge
+              variant={isReady ? "purple" : "warning"}
+              title={authInfo?.issue ?? undefined}
+            >
+              {isReady ? "PIN Ready" : "PIN Reset Needed"}
+            </Badge>
+            {authInfo?.issue && (
+              <span className="max-w-[180px] text-[10px] leading-tight text-amber-300">
+                {authInfo.issue}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "actions",
       header: "Actions",
       align: "right",
       render: (emp) => (
-        <div className="inline-flex items-center gap-1.5">
-          {!emp.profile_id && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setModalMode("edit");
-                setEditingEmployee(emp);
-                setModalOpen(true);
-              }}
-            >
-              Set Login PIN
-            </Button>
-          )}
+        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setPinModalEmployee(emp);
+              setResetPinValue("");
+              setResetPinError(null);
+            }}
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            Reset PIN
+          </Button>
           <Button
             variant="secondary"
             size="sm"
@@ -599,6 +656,102 @@ export default function EmployeesPage() {
           }}
           onSubmit={handleModalSubmit}
         />
+      )}
+
+      {pinModalEmployee && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">
+                  Set / Reset Employee Login PIN
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {pinModalEmployee.full_name} ({pinModalEmployee.phone})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPinModalEmployee(null)}
+                className="rounded-lg p-1 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                aria-label="Close PIN modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {resetPinError && (
+              <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                <span>{resetPinError}</span>
+              </div>
+            )}
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setResetPinError(null);
+                const clean = resetPinValue.trim();
+                if (clean.length < 6) {
+                  setResetPinError(
+                    "Login PIN / Password must be at least 6 characters."
+                  );
+                  return;
+                }
+                setResettingPin(true);
+                const res = await provisionEmployeeLogin(
+                  pinModalEmployee.id,
+                  clean
+                );
+                setResettingPin(false);
+                if (!res.ok) {
+                  setResetPinError(
+                    res.error ?? "Failed to update employee Login PIN."
+                  );
+                  return;
+                }
+                const targetName = pinModalEmployee.full_name;
+                setPinModalEmployee(null);
+                setResetPinValue("");
+                await fetchEmployees();
+                showSuccess(
+                  `Login PIN updated & verified for ${targetName}.`
+                );
+              }}
+              className="space-y-4"
+            >
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">
+                  New Login PIN / Password (min 6 characters)
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={resetPinValue}
+                  onChange={(e) => setResetPinValue(e.target.value)}
+                  placeholder="Enter new 6+ digit PIN"
+                  className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setPinModalEmployee(null)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm" disabled={resettingPin}>
+                  {resettingPin ? "Saving & Verifying..." : "Save Login PIN"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

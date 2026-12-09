@@ -1,5 +1,5 @@
 /**
- * Normalizes a 10-digit Indian mobile number or E.164 phone number to E.164 (+91...).
+ * Normalizes a 10-digit Indian mobile number (with optional leading 0 or +91) or E.164 phone number to E.164 (+91...).
  */
 export function normalizePhoneToE164(raw: string): string | null {
   const cleaned = raw.replace(/[\s()-]/g, "");
@@ -8,6 +8,9 @@ export function normalizePhoneToE164(raw: string): string | null {
   }
   if (/^\d{10}$/.test(cleaned)) {
     return `+91${cleaned}`;
+  }
+  if (/^0\d{10}$/.test(cleaned)) {
+    return `+91${cleaned.slice(1)}`;
   }
   if (/^91\d{10}$/.test(cleaned)) {
     return `+${cleaned}`;

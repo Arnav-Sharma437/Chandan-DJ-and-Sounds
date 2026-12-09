@@ -86,12 +86,35 @@ export default function EmployeesPage() {
 
   const loadEmployees = useCallback(async () => {
     const supabase = createClient();
+    let {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session) {
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      session = refreshed.session;
+    }
+
+    if (!session) {
+      throw new Error(
+        "Your browser session is not active. Please sign out and sign in again as Admin."
+      );
+    }
+
     const { data, error: fetchError } = await supabase
       .from("employees")
       .select("*")
       .order("created_at", { ascending: false });
 
     if (fetchError) {
+      if (
+        fetchError.code === "42501" ||
+        fetchError.message.toLowerCase().includes("permission denied")
+      ) {
+        throw new Error(
+          `${fetchError.message} — Please execute supabase/migrations/20261209000002_verify_employees_permissions.sql in Supabase SQL Editor and refresh.`
+        );
+      }
       throw new Error(fetchError.message);
     }
 

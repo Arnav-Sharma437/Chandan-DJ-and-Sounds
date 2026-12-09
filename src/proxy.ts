@@ -48,15 +48,22 @@ export async function proxy(request: NextRequest) {
   const role = profile?.app_role;
   const isAdmin = role === "admin";
   let isValidEmployee = false;
+  let isInactiveEmployee = false;
 
   if (role === "employee") {
     const { data: employeeRecord } = await supabase
       .from("employees")
-      .select("id")
+      .select("id, status")
       .eq("profile_id", user.id)
       .maybeSingle();
 
-    isValidEmployee = Boolean(employeeRecord?.id);
+    if (employeeRecord?.id) {
+      if (employeeRecord.status === "Active") {
+        isValidEmployee = true;
+      } else {
+        isInactiveEmployee = true;
+      }
+    }
   }
 
   if (!isAdmin && !isValidEmployee) {
@@ -66,7 +73,10 @@ export async function proxy(request: NextRequest) {
     }
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
-    loginUrl.searchParams.set("error", "unauthorized");
+    loginUrl.searchParams.set(
+      "error",
+      isInactiveEmployee ? "inactive" : "unauthorized"
+    );
     const redirectResponse = NextResponse.redirect(loginUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie.name, cookie.value, cookie);

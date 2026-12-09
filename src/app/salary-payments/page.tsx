@@ -1,7 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { CheckCircle2, Clock, IndianRupee } from "lucide-react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  IndianRupee,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Wallet,
+} from "lucide-react";
 import {
   Badge,
   Button,
@@ -11,65 +21,304 @@ import {
   StatCard,
   type Column,
 } from "@/components/ui";
-import { SALARY_RECORDS, formatINR } from "@/data/mockData";
-import type { SalaryRecord } from "@/types";
+import {
+  RecordPaymentModal,
+  SalaryFormModal,
+} from "@/components/salary/SalaryModals";
+import { createClient } from "@/lib/supabase/client";
+import {
+  createFinanceNotification,
+  recordSalaryTransactionRpc,
+} from "@/lib/supabase/finance";
+import { formatINR } from "@/data/mockData";
+import type {
+  DbPaymentMode,
+  DbSalaryPayment,
+  FinanceEmployeeOption,
+} from "@/types/finance";
 
-export default function SalaryPaymentsPage() {
-  const [records, setRecords] = useState<SalaryRecord[]>(SALARY_RECORDS);
+function SalaryPaymentsContent() {
+  const today = new Date();
+  const todayStr = today.toISOString().slice(0, 10);
+  const currentMonthStr = todayStr.slice(0, 7);
+  const dayOfMonth = today.getDate();
+  const inPaymentWindow = dayOfMonth >= 1 && dayOfMonth <= 5;
+
+  const [salaries, setSalaries] = useState<DbSalaryPayment[]>([]);
+  const [employees, setEmployees] = useState<FinanceEmployeeOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
-  const filtered = useMemo(() => {
-    return records.filter((sal) => {
-      const matchesSearch =
-        sal.employeeName.toLowerCase().includes(search.toLowerCase()) ||
-        sal.role.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus =
-        statusFilter === "ALL" || sal.status === statusFilter;
-      return matchesSearch && matchesStatus;
-    });
-  }, [records, search, statusFilter]);
+  const [formOpen, setFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [editingSalary, setEditingSalary] =
+    useState<DbSalaryPayment | null>(null);
+  const [payingSalary, setPayingSalary] = useState<DbSalaryPayment | null>(
+    null
+  );
 
-  const markPaid = (id: string) => {
-    setRecords((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: "Paid" } : s))
+  const loadData = useCallback(async () => {
+    const supabase = createClient();
+    const [salRes, empRes] = await Promise.all([
+      supabase
+        .from("salary_payments")
+        .select(
+          "*, employee:employees(id, profile_id, employee_code, full_name), salary_transactions(*)"
+        )
+        .order("salary_month", { ascending: false })
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("employees")
+        .select(
+          "id, profile_id, employee_code, full_name, employee_type, monthly_salary, daily_wage, status"
+        )
+        .order("full_name", { ascending: true }),
+    ]);
+
+    if (salRes.error) throw new Error(salRes.error.message);
+    if (empRes.error) throw new Error(empRes.error.message);
+
+    return {
+      salaries: (salRes.data ?? []) as DbSalaryPayment[],
+      employees: (empRes.data ?? []) as FinanceEmployeeOption[],
+    };
+  }, []);
+
+  const refreshData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await loadData();
+      setSalaries(res.salaries);
+      setEmployees(res.employees);
+      setPayingSalary((curr) =>
+        curr ? res.salaries.find((s) => s.id === curr.id) ?? null : null
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load salary records."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [loadData]);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadData()
+      .then((res) => {
+        if (!cancelled) {
+          setSalaries(res.salaries);
+          setEmployees(res.employees);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load salary records."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loadData]);
+
+  const showSuccess = (msg: string) => {
+    setSuccessMessage(msg);
+    setTimeout(() => {
+      setSuccessMessage((curr) => (curr === msg ? null : curr));
+    }, 4000);
+  };
+
+  const handleSalaryFormSubmit = async (values: {
+    employee_id: string;
+    salary_month: string;
+    employee_type_snapshot: "Salary" | "Daily Wages";
+    base_rate_snapshot: number;
+    working_days: number;
+    night_duty_payment: number;
+    petrol_allowance: number;
+    advance_deduction: number;
+    fine_deduction: number;
+    final_salary: number;
+    remarks: string;
+  }) => {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) throw new Error("Admin session expired. Please sign in again.");
+
+    if (formMode === "create") {
+      const { error: insertError } = await supabase
+        .from("salary_payments")
+        .insert({
+          employee_id: values.employee_id,
+          salary_month: values.salary_month,
+          employee_type_snapshot: values.employee_type_snapshot,
+          base_rate_snapshot: values.base_rate_snapshot,
+          working_days: values.working_days,
+          night_duty_payment: values.night_duty_payment,
+          petrol_allowance: values.petrol_allowance,
+          advance_deduction: values.advance_deduction,
+          fine_deduction: values.fine_deduction,
+          final_salary: values.final_salary,
+          remarks: values.remarks || null,
+          processed_by: user.id,
+        });
+
+      if (insertError) {
+        if (insertError.code === "23505") {
+          throw new Error(
+            "A salary record for this employee and month already exists."
+          );
+        }
+        throw new Error(insertError.message);
+      }
+
+      setFormOpen(false);
+      await refreshData();
+      showSuccess("Monthly salary record created.");
+      return;
+    }
+
+    if (!editingSalary) {
+      throw new Error("No salary record selected for editing.");
+    }
+
+    const paid = Number(editingSalary.paid_amount);
+    const nextPending = values.final_salary - paid;
+    const nextStatus =
+      nextPending === 0 ? "Paid" : paid > 0 ? "Partial" : "Pending";
+
+    const { error: updateError } = await supabase
+      .from("salary_payments")
+      .update({
+        working_days: values.working_days,
+        night_duty_payment: values.night_duty_payment,
+        petrol_allowance: values.petrol_allowance,
+        advance_deduction: values.advance_deduction,
+        fine_deduction: values.fine_deduction,
+        final_salary: values.final_salary,
+        pending_amount: nextPending,
+        status: nextStatus,
+        remarks: values.remarks || null,
+      })
+      .eq("id", editingSalary.id);
+
+    if (updateError) {
+      throw new Error(updateError.message);
+    }
+
+    setFormOpen(false);
+    setEditingSalary(null);
+    await refreshData();
+    showSuccess("Salary record updated (historical snapshot preserved).");
+  };
+
+  const handleRecordPayment = async (
+    salary: DbSalaryPayment,
+    amount: number,
+    paymentDate: string,
+    paymentMode: DbPaymentMode,
+    referenceNote: string
+  ) => {
+    await recordSalaryTransactionRpc({
+      salaryPaymentId: salary.id,
+      amount,
+      paymentDate,
+      paymentMode,
+      referenceNote,
+    });
+
+    await createFinanceNotification({
+      recipientProfileId: salary.employee?.profile_id,
+      title: "Salary Payment Recorded",
+      message: `Paid ${formatINR(amount)} via ${paymentMode} on ${paymentDate} for ${salary.salary_month.slice(0, 7)}.`,
+      type: "salary_payment",
+      entityType: "salary_payment",
+      entityId: salary.id,
+    });
+
+    await refreshData();
+    showSuccess(
+      `Recorded ${formatINR(amount)} (${paymentMode}) via secure RPC.`
     );
   };
 
-  const columns: Column<SalaryRecord>[] = [
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return salaries.filter((sal) => {
+      const matchesMonth =
+        !selectedMonth || sal.salary_month.startsWith(selectedMonth);
+      const matchesSearch =
+        !q ||
+        (sal.employee?.full_name ?? "").toLowerCase().includes(q) ||
+        (sal.employee?.employee_code ?? "").toLowerCase().includes(q);
+      const matchesStatus =
+        statusFilter === "ALL" || sal.status === statusFilter;
+      return matchesMonth && matchesSearch && matchesStatus;
+    });
+  }, [salaries, selectedMonth, search, statusFilter]);
+
+  const totalFinal = filtered.reduce(
+    (s, r) => s + Number(r.final_salary),
+    0
+  );
+  const totalPaid = filtered.reduce((s, r) => s + Number(r.paid_amount), 0);
+  const totalPending = filtered.reduce(
+    (s, r) => s + Number(r.pending_amount),
+    0
+  );
+
+  const columns: Column<DbSalaryPayment>[] = [
     {
       key: "employee",
-      header: "Staff Member",
+      header: "Staff & Rate",
       render: (sal) => (
         <div>
-          <p className="font-semibold text-foreground">{sal.employeeName}</p>
-          <p className="text-xs text-muted-foreground">
-            {sal.role} · {sal.month}
+          <p className="font-semibold text-foreground">
+            {sal.employee?.full_name ?? "Unknown"}
+          </p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {sal.employee?.employee_code ?? "—"} · {sal.salary_month.slice(0, 7)}
+          </p>
+          <p className="text-[11px] text-violet-300">
+            {sal.employee_type_snapshot} ({formatINR(sal.base_rate_snapshot)})
           </p>
         </div>
       ),
     },
     {
-      key: "base",
-      header: "Base + Bonus",
+      key: "earnings",
+      header: "Work & Allowances",
       align: "right",
       render: (sal) => (
         <div className="text-xs">
-          <p className="font-medium text-foreground">
-            {formatINR(sal.baseSalary)}
+          <p className="text-foreground">{sal.working_days} days</p>
+          <p className="text-sky-300">
+            Night: {formatINR(sal.night_duty_payment)}
           </p>
-          <p className="text-emerald-300">+{formatINR(sal.eventBonus)} bonus</p>
+          <p className="text-emerald-300">
+            Petrol: {formatINR(sal.petrol_allowance)}
+          </p>
         </div>
-      ),
-    },
-    {
-      key: "allowances",
-      header: "Petrol",
-      align: "right",
-      render: (sal) => (
-        <span className="text-xs text-sky-300">
-          +{formatINR(sal.petrolAllowance)}
-        </span>
       ),
     },
     {
@@ -77,19 +326,28 @@ export default function SalaryPaymentsPage() {
       header: "Deductions",
       align: "right",
       render: (sal) => (
-        <span className="text-xs text-rose-300">
-          -{formatINR(sal.advanceDeduction + sal.fineDeduction)}
-        </span>
+        <div className="text-xs text-rose-300">
+          <p>Adv: -{formatINR(sal.advance_deduction)}</p>
+          <p>Fine: -{formatINR(sal.fine_deduction)}</p>
+        </div>
       ),
     },
     {
-      key: "net",
-      header: "Net Payable",
+      key: "final",
+      header: "Final / Paid / Pending",
       align: "right",
       render: (sal) => (
-        <span className="font-bold text-foreground">
-          {formatINR(sal.netPayable)}
-        </span>
+        <div className="text-xs">
+          <p className="text-sm font-bold text-foreground">
+            {formatINR(sal.final_salary)}
+          </p>
+          <p className="text-emerald-300">
+            Paid: {formatINR(sal.paid_amount)}
+          </p>
+          <p className="text-amber-300">
+            Pend: {formatINR(sal.pending_amount)}
+          </p>
+        </div>
       ),
     },
     {
@@ -111,75 +369,212 @@ export default function SalaryPaymentsPage() {
       ),
     },
     {
-      key: "action",
-      header: "Action",
+      key: "actions",
+      header: "Actions",
       align: "right",
-      render: (sal) =>
-        sal.status !== "Paid" ? (
-          <Button size="sm" onClick={() => markPaid(sal.id)}>
-            Mark Paid
+      render: (sal) => (
+        <div className="inline-flex items-center gap-1.5">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setFormMode("edit");
+              setEditingSalary(sal);
+              setFormOpen(true);
+            }}
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            Edit
           </Button>
-        ) : (
-          <span className="text-xs text-muted-foreground">Settled</span>
-        ),
+          <Button size="sm" onClick={() => setPayingSalary(sal)}>
+            <Wallet className="h-3.5 w-3.5" />
+            {Number(sal.pending_amount) > 0 ? "Pay" : "History"}
+          </Button>
+        </div>
+      ),
     },
   ];
-
-  const totalNet = records.reduce((s, r) => s + r.netPayable, 0);
-  const paidNet = records
-    .filter((r) => r.status === "Paid")
-    .reduce((s, r) => s + r.netPayable, 0);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Salary & Payments"
-        description="Monthly payroll calculation with event bonuses, petrol allowances, advances, and fines."
+        description="Manage monthly payroll with manual Final Salary entry and atomic Cash/UPI payouts."
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void refreshData()}
+              disabled={loading}
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+              />
+              Refresh
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setFormMode("create");
+                setEditingSalary(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Create Salary
+            </Button>
+          </>
+        }
       />
+
+      {/* Payment Window Banner (1st - 5th of Month) */}
+      <div
+        className={`flex flex-col justify-between gap-2 rounded-xl border p-3.5 text-xs sm:flex-row sm:items-center ${
+          inPaymentWindow
+            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
+            : "border-brand/35 bg-brand/10 text-violet-200"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <CalendarClock className="h-4 w-4 shrink-0" />
+          <span>
+            <strong>Monthly Salary Payment Window:</strong> 1st – 5th of every
+            month.
+          </span>
+        </div>
+        <Badge variant={inPaymentWindow ? "success" : "purple"}>
+          {inPaymentWindow
+            ? "Payment Window Open Now"
+            : `Today: Day ${dayOfMonth} (Outside 1st–5th Window)`}
+        </Badge>
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {successMessage && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-200">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+          <span>{successMessage}</span>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          label="Total Cycle Payroll"
-          value={formatINR(totalNet)}
-          subtitle="November 2026"
+          label="Total Final Salary"
+          value={formatINR(totalFinal)}
+          subtitle={selectedMonth || "All months"}
           icon={IndianRupee}
           tone="purple"
         />
         <StatCard
-          label="Disbursed"
-          value={formatINR(paidNet)}
-          subtitle="Completed payouts"
+          label="Paid"
+          value={formatINR(totalPaid)}
+          subtitle="Recorded via secure RPC"
           icon={CheckCircle2}
           tone="emerald"
         />
         <StatCard
-          label="Pending Payout"
-          value={formatINR(totalNet - paidNet)}
-          subtitle="Awaiting release"
+          label="Pending"
+          value={formatINR(totalPending)}
+          subtitle="Remaining payout"
           icon={Clock}
           tone="amber"
         />
       </div>
 
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface/95 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Month:</span>
+          <input
+            type="month"
+            value={selectedMonth}
+            onChange={(e) => setSelectedMonth(e.target.value)}
+            className="h-9 rounded-lg border border-border bg-surface-elevated px-2.5 text-xs text-foreground focus:border-brand focus:outline-none"
+          />
+          {selectedMonth && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedMonth("")}
+            >
+              All Months
+            </Button>
+          )}
+        </div>
+      </div>
+
       <SearchFilterBar
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search staff or role..."
+        searchPlaceholder="Search employee name or code..."
         filterValue={statusFilter}
         onFilterChange={setStatusFilter}
         filterOptions={[
           { label: "All", value: "ALL" },
-          { label: "Paid", value: "Paid" },
           { label: "Pending", value: "Pending" },
           { label: "Partial", value: "Partial" },
+          { label: "Paid", value: "Paid" },
         ]}
       />
 
-      <DataTable
-        columns={columns}
-        data={filtered}
-        keyExtractor={(s) => s.id}
-      />
+      {loading ? (
+        <div className="flex items-center justify-center rounded-xl border border-border bg-surface/95 py-16 text-sm text-muted-foreground">
+          Loading salary records from Supabase...
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={filtered}
+          keyExtractor={(s) => s.id}
+          emptyMessage="No salary records found for the selected month or filters."
+        />
+      )}
+
+      {formOpen && (
+        <SalaryFormModal
+          key={`${formMode}-${editingSalary?.id ?? "new"}`}
+          open={formOpen}
+          mode={formMode}
+          defaultMonth={selectedMonth || currentMonthStr}
+          initialRecord={editingSalary}
+          employees={employees}
+          onClose={() => {
+            setFormOpen(false);
+            setEditingSalary(null);
+          }}
+          onSubmit={handleSalaryFormSubmit}
+        />
+      )}
+
+      {payingSalary && (
+        <RecordPaymentModal
+          key={payingSalary.id}
+          salary={payingSalary}
+          defaultDate={todayStr}
+          onClose={() => setPayingSalary(null)}
+          onPay={handleRecordPayment}
+        />
+      )}
     </div>
+  );
+}
+
+export default function SalaryPaymentsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center rounded-xl border border-border bg-surface/95 py-16 text-sm text-muted-foreground">
+          Loading salary &amp; payments...
+        </div>
+      }
+    >
+      <SalaryPaymentsContent />
+    </Suspense>
   );
 }

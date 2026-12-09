@@ -2,20 +2,10 @@ import { NextResponse } from "next/server";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
-
-function normalizePhoneToE164(raw: string): string | null {
-  const cleaned = raw.replace(/[\s()-]/g, "");
-  if (/^\+\d{10,15}$/.test(cleaned)) {
-    return cleaned;
-  }
-  if (/^\d{10}$/.test(cleaned)) {
-    return `+91${cleaned}`;
-  }
-  if (/^91\d{10}$/.test(cleaned)) {
-    return `+${cleaned}`;
-  }
-  return null;
-}
+import {
+  normalizePhoneToE164,
+  phoneToInternalAuthEmail,
+} from "@/lib/auth/employeeIdentifier";
 
 export async function POST(request: Request) {
   try {
@@ -49,7 +39,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Server configuration missing SUPABASE_SERVICE_ROLE_KEY. Add it to .env.local and Vercel Environment Variables to provision employee OTP accounts.",
+            "Server configuration missing SUPABASE_SERVICE_ROLE_KEY. Add it to .env.local and Vercel Environment Variables to provision employee login accounts.",
         },
         { status: 500 }
       );
@@ -107,21 +97,27 @@ export async function POST(request: Request) {
       );
     }
 
+    const internalEmail = phoneToInternalAuthEmail(normalizedPhone);
     let targetProfileId = employee.profile_id as string | null;
 
     if (targetProfileId) {
-      // Update existing Auth user's phone (and password if a new PIN was supplied)
+      // Update existing Auth user's internal email & phone metadata (and password if provided)
       const updatePayload: {
-        phone: string;
-        phone_confirm: boolean;
+        email: string;
+        email_confirm: boolean;
         password?: string;
-        user_metadata: { full_name: string; employee_code: string };
+        user_metadata: {
+          full_name: string;
+          employee_code: string;
+          phone: string;
+        };
       } = {
-        phone: normalizedPhone,
-        phone_confirm: true,
+        email: internalEmail,
+        email_confirm: true,
         user_metadata: {
           full_name: employee.full_name,
           employee_code: employee.employee_code,
+          phone: normalizedPhone,
         },
       };
       if (cleanPin) {
@@ -151,20 +147,20 @@ export async function POST(request: Request) {
         );
       }
 
-      // Create new confirmed Phone + PIN Auth user for this Admin-created employee
+      // Create new confirmed Email+Password Auth user (no Phone/SMS provider required)
       const { data: createdUser, error: createAuthError } =
         await adminSupabase.auth.admin.createUser({
-          phone: normalizedPhone,
-          phone_confirm: true,
+          email: internalEmail,
+          email_confirm: true,
           password: cleanPin,
           user_metadata: {
             full_name: employee.full_name,
             employee_code: employee.employee_code,
+            phone: normalizedPhone,
           },
         });
 
       if (createAuthError) {
-        // If phone already exists in Auth, locate and link safely if not an admin
         const msg = createAuthError.message.toLowerCase();
         if (msg.includes("already") || msg.includes("exists")) {
           const { data: usersPage, error: listError } =
@@ -183,7 +179,9 @@ export async function POST(request: Request) {
           const phoneDigits = normalizedPhone.replace(/^\+/, "");
           const existingAuthUser = usersPage.users.find(
             (u) =>
-              u.phone === normalizedPhone || u.phone === phoneDigits
+              u.email?.toLowerCase() === internalEmail.toLowerCase() ||
+              u.phone === normalizedPhone ||
+              u.phone === phoneDigits
           );
 
           if (!existingAuthUser) {
@@ -203,11 +201,22 @@ export async function POST(request: Request) {
             return NextResponse.json(
               {
                 error:
-                  "This phone number belongs to an Admin account and cannot be linked to an Employee.",
+                  "This identifier belongs to an Admin account and cannot be linked to an Employee.",
               },
               { status: 400 }
             );
           }
+
+          await adminSupabase.auth.admin.updateUserById(existingAuthUser.id, {
+            email: internalEmail,
+            email_confirm: true,
+            password: cleanPin,
+            user_metadata: {
+              full_name: employee.full_name,
+              employee_code: employee.employee_code,
+              phone: normalizedPhone,
+            },
+          });
 
           targetProfileId = existingAuthUser.id;
         } else {

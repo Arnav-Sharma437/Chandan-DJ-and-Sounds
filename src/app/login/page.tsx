@@ -34,6 +34,10 @@ import { SignaturePad } from "@/components/rules/SignaturePad";
 import { createClient } from "@/lib/supabase/client";
 import { APP_CONFIG } from "@/lib/constants";
 import {
+  normalizePhoneToE164,
+  phoneToInternalAuthEmail,
+} from "@/lib/auth/employeeIdentifier";
+import {
   DEFAULT_BILINGUAL_RULES,
   type DbRuleCategory,
 } from "@/types/operations";
@@ -53,20 +57,6 @@ interface PendingRulesAcceptance {
   signatureData: string;
   acceptedVersion: number;
   acceptedAt: string;
-}
-
-function normalizePhoneNumber(raw: string): string | null {
-  const cleaned = raw.replace(/[\s()-]/g, "");
-  if (/^\+\d{10,15}$/.test(cleaned)) {
-    return cleaned;
-  }
-  if (/^\d{10}$/.test(cleaned)) {
-    return `+91${cleaned}`;
-  }
-  if (/^91\d{10}$/.test(cleaned)) {
-    return `+${cleaned}`;
-  }
-  return null;
 }
 
 function LoginPortal() {
@@ -205,7 +195,7 @@ function LoginPortal() {
       return;
     }
 
-    const normalizedPhone = normalizePhoneNumber(phoneInput);
+    const normalizedPhone = normalizePhoneToE164(phoneInput);
     if (!normalizedPhone) {
       setError(
         "Enter a valid 10-digit mobile number (e.g. 9876543210) or E.164 format (+91...)."
@@ -219,19 +209,19 @@ function LoginPortal() {
       return;
     }
 
+    const internalEmail = phoneToInternalAuthEmail(normalizedPhone);
+
     setEmployeeLoading(true);
     try {
       const supabase = createClient();
       const { data, error: signInError } =
         await supabase.auth.signInWithPassword({
-          phone: normalizedPhone,
+          email: internalEmail,
           password: cleanedPin,
         });
 
       if (signInError || !data.user) {
-        setError(
-          signInError?.message ?? "Invalid mobile number or login PIN."
-        );
+        setError("Invalid mobile number or login PIN.");
         setEmployeeLoading(false);
         return;
       }

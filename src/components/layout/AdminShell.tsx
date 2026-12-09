@@ -1,13 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, Disc3, LogOut, Menu, X } from "lucide-react";
 import { NAV_GROUPS } from "@/lib/navigation";
 import { APP_CONFIG } from "@/lib/constants";
-import { NOTIFICATIONS } from "@/data/mockData";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 
@@ -16,6 +15,25 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (pathname === "/login") return;
+    let cancelled = false;
+    const supabase = createClient();
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("is_read", false)
+      .then(({ count }) => {
+        if (!cancelled && typeof count === "number") {
+          setUnreadCount(count);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
 
   if (pathname === "/login") {
     return <>{children}</>;
@@ -32,8 +50,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
       router.refresh();
     }
   };
-
-  const unreadCount = NOTIFICATIONS.filter((n) => n.unread).length;
 
   const currentNav = NAV_GROUPS.flatMap((g) => g.items).find(
     (item) => item.href === pathname

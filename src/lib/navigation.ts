@@ -58,7 +58,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "HR & Compliance",
     items: [
-      { label: "Leave Management", href: "/leave-management", icon: CalendarCheck, badge: "2" },
+      { label: "Leave Management", href: "/leave-management", icon: CalendarCheck },
       { label: "Uniform & Fine", href: "/uniform-fine", icon: ShieldAlert },
       { label: "Rules & Regulations", href: "/rules-regulations", icon: FileText },
     ],
@@ -67,7 +67,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: "Insights & System",
     items: [
       { label: "Reports", href: "/reports", icon: BarChart3 },
-      { label: "Notifications", href: "/notifications", icon: Bell, badge: "3" },
+      { label: "Notifications", href: "/notifications", icon: Bell },
       { label: "Settings", href: "/settings", icon: Settings },
     ],
   },

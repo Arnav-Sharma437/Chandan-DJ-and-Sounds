@@ -165,7 +165,7 @@ export default function NotificationsPage() {
       />
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
@@ -208,7 +208,7 @@ export default function NotificationsPage() {
               >
                 <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
                   <div className="flex items-start gap-3.5">
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-brand/25 bg-brand/15 text-violet-300">
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-brand/25 bg-brand/15 text-violet-700">
                       <Bell className="h-4 w-4" />
                     </div>
                     <div className="space-y-1">

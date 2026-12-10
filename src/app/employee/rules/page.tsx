@@ -128,11 +128,11 @@ function EmployeeRulesContent() {
       />
 
       {isRequiredGate && !hasAccepted && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
+        <div className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-800">
           <ScrollText className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
           <div>
             <p className="font-semibold">Mandatory Rules Acceptance</p>
-            <p className="text-xs text-amber-200/90">
+            <p className="text-xs text-amber-800/90">
               You must read and digitally sign the latest active rules (Version{" "}
               {currentVersion}) before accessing the rest of your Employee
               Dashboard.
@@ -142,14 +142,14 @@ function EmployeeRulesContent() {
       )}
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
       )}
 
       {success && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-800">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
           <span>{success}</span>
         </div>
@@ -204,7 +204,7 @@ function EmployeeRulesContent() {
       {hasAccepted && latestAcceptance ? (
         <Card className="border-emerald-500/30 bg-emerald-500/5">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-emerald-300">
+            <CardTitle className="flex items-center gap-2 text-emerald-700">
               <ShieldCheck className="h-5 w-5" />
               Agreement Signed &amp; Verified
             </CardTitle>

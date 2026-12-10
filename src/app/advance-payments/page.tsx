@@ -432,10 +432,10 @@ function AdvancePaymentsContent() {
             : Math.max(0, base - Number(item.recovered_amount));
         return (
           <div className="text-xs">
-            <p className="text-emerald-300">
+            <p className="text-emerald-700">
               {formatINR(item.recovered_amount)} rec
             </p>
-            <p className="font-semibold text-amber-300">
+            <p className="font-semibold text-amber-700">
               {formatINR(rem)} bal
             </p>
           </div>
@@ -526,7 +526,7 @@ function AdvancePaymentsContent() {
       header: "Total Recovered",
       align: "right",
       render: (b) => (
-        <span className="text-emerald-300">{formatINR(b.totalRecovered)}</span>
+        <span className="text-emerald-700">{formatINR(b.totalRecovered)}</span>
       ),
     },
     {
@@ -534,7 +534,7 @@ function AdvancePaymentsContent() {
       header: "Outstanding Balance",
       align: "right",
       render: (b) => (
-        <span className="font-bold text-amber-300">
+        <span className="font-bold text-amber-700">
           {formatINR(b.outstanding)}
         </span>
       ),
@@ -568,14 +568,14 @@ function AdvancePaymentsContent() {
       />
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
       )}
 
       {successMessage && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-800">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
           <span>{successMessage}</span>
         </div>

@@ -62,7 +62,7 @@ export function StatCard({
             <span className="text-muted-foreground">{subtitle}</span>
           )}
           {trend && (
-            <span className="font-medium text-violet-300">{trend}</span>
+            <span className="font-medium text-violet-700">{trend}</span>
           )}
         </div>
       )}

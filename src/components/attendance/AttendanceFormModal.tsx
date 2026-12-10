@@ -137,7 +137,7 @@ export function AttendanceFormModal({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-6">
           {formError && (
-            <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+            <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-800">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
               <span>{formError}</span>
             </div>

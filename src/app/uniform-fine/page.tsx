@@ -407,14 +407,14 @@ function UniformFineContent() {
       />
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
       )}
 
       {successMessage && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-800">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
           <span>{successMessage}</span>
         </div>
@@ -572,7 +572,7 @@ function UniformFineContent() {
                     type="text"
                     readOnly
                     value="₹100.00"
-                    className="h-10 w-full rounded-lg border border-border bg-surface-elevated/60 px-3 text-sm font-bold text-rose-300"
+                    className="h-10 w-full rounded-lg border border-border bg-surface-elevated/60 px-3 text-sm font-bold text-rose-700"
                   />
                 </div>
               </div>

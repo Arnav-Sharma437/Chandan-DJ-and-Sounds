@@ -318,14 +318,14 @@ export default function AssignBookingsPage() {
       />
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
       )}
 
       {successMessage && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-800">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
           <span>{successMessage}</span>
         </div>
@@ -381,7 +381,7 @@ export default function AssignBookingsPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-mono text-[11px] text-violet-300">
+                        <p className="font-mono text-[11px] text-violet-700">
                           {b.booking_code}
                         </p>
                         <p className="truncate text-sm font-semibold text-foreground">
@@ -470,7 +470,7 @@ export default function AssignBookingsPage() {
 
                             {confirming ? (
                               <div className="flex items-center gap-2">
-                                <span className="text-xs text-rose-300">
+                                <span className="text-xs text-rose-700">
                                   Remove?
                                 </span>
                                 <Button
@@ -498,7 +498,7 @@ export default function AssignBookingsPage() {
                                 size="sm"
                                 disabled={busyId === a.id}
                                 onClick={() => setConfirmRemoveId(a.id)}
-                                className="text-rose-300 hover:bg-rose-500/10 hover:text-rose-200"
+                                className="text-rose-700 hover:bg-rose-500/10 hover:text-rose-800"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                                 Remove
@@ -539,7 +539,7 @@ export default function AssignBookingsPage() {
                               {emp.employee_code} · {emp.phone}
                             </p>
                           </div>
-                          <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg bg-brand/20 px-2.5 text-xs font-medium text-violet-200">
+                          <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg bg-brand/20 px-2.5 text-xs font-medium text-violet-800">
                             <UserPlus className="h-3.5 w-3.5" />
                             Assign
                           </span>

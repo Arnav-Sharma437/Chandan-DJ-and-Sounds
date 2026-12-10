@@ -101,7 +101,7 @@ export function DirectAdvanceModal({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-6">
           {error && (
-            <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+            <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-800">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
               <span>{error}</span>
             </div>
@@ -288,7 +288,7 @@ export function ReviewAdvanceModal({
 
         <form onSubmit={handleApprove} className="space-y-4 p-6">
           {error && (
-            <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+            <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-800">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
               <span>{error}</span>
             </div>
@@ -338,7 +338,7 @@ export function ReviewAdvanceModal({
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
             {confirmReject ? (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-rose-300">Confirm reject?</span>
+                <span className="text-xs text-rose-700">Confirm reject?</span>
                 <Button
                   type="button"
                   variant="danger"
@@ -477,13 +477,13 @@ export function RecoveryModal({
             </div>
             <div>
               <p className="text-muted-foreground">Recovered</p>
-              <p className="mt-0.5 text-sm font-bold text-emerald-300">
+              <p className="mt-0.5 text-sm font-bold text-emerald-700">
                 {formatINR(advance.recovered_amount)}
               </p>
             </div>
             <div>
               <p className="text-muted-foreground">Remaining</p>
-              <p className="mt-0.5 text-sm font-bold text-amber-300">
+              <p className="mt-0.5 text-sm font-bold text-amber-700">
                 {formatINR(remaining)}
               </p>
             </div>
@@ -492,7 +492,7 @@ export function RecoveryModal({
           {remaining > 0 && (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+                <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-800">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
                   <span>{error}</span>
                 </div>

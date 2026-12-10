@@ -84,9 +84,9 @@ export function BookingDetailModal({
               </p>
               <p className="pt-1 text-xs text-foreground">
                 Package:{" "}
-                <span className="text-violet-300">{booking.package_type}</span>
+                <span className="text-violet-700">{booking.package_type}</span>
               </p>
-              <p className="text-base font-bold text-emerald-300">
+              <p className="text-base font-bold text-emerald-700">
                 {formatINR(booking.amount)}
               </p>
             </div>

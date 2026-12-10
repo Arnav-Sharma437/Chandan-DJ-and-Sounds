@@ -112,7 +112,7 @@ export default function EmployeeNotificationsPage() {
       />
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-800">
           {error}
         </div>
       )}

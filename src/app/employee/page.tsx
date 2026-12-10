@@ -194,7 +194,7 @@ function EmployeeDashboardHomeContent() {
                       .join(", ")}
                   </span>
                 ) : (
-                  <span className="font-medium text-amber-300">
+                  <span className="font-medium text-amber-700">
                     Not marked yet
                   </span>
                 )}
@@ -283,7 +283,7 @@ function EmployeeDashboardHomeContent() {
               <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="success">Today&apos;s Duty</Badge>
-                  <span className="text-xs font-medium text-emerald-200">
+                  <span className="text-xs font-medium text-emerald-800">
                     {todayBooking.start_time.slice(0, 5)} –{" "}
                     {todayBooking.end_time.slice(0, 5)}
                   </span>

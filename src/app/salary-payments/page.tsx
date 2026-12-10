@@ -299,7 +299,7 @@ function SalaryPaymentsContent() {
           <p className="font-mono text-xs text-muted-foreground">
             {sal.employee?.employee_code ?? "—"} · {sal.salary_month.slice(0, 7)}
           </p>
-          <p className="text-[11px] text-violet-300">
+          <p className="text-[11px] text-violet-700">
             {sal.employee_type_snapshot} ({formatINR(sal.base_rate_snapshot)})
           </p>
         </div>
@@ -312,10 +312,10 @@ function SalaryPaymentsContent() {
       render: (sal) => (
         <div className="text-xs">
           <p className="text-foreground">{sal.working_days} days</p>
-          <p className="text-sky-300">
+          <p className="text-sky-700">
             Night: {formatINR(sal.night_duty_payment)}
           </p>
-          <p className="text-emerald-300">
+          <p className="text-emerald-700">
             Petrol: {formatINR(sal.petrol_allowance)}
           </p>
         </div>
@@ -326,7 +326,7 @@ function SalaryPaymentsContent() {
       header: "Deductions",
       align: "right",
       render: (sal) => (
-        <div className="text-xs text-rose-300">
+        <div className="text-xs text-rose-700">
           <p>Adv: -{formatINR(sal.advance_deduction)}</p>
           <p>Fine: -{formatINR(sal.fine_deduction)}</p>
         </div>
@@ -341,10 +341,10 @@ function SalaryPaymentsContent() {
           <p className="text-sm font-bold text-foreground">
             {formatINR(sal.final_salary)}
           </p>
-          <p className="text-emerald-300">
+          <p className="text-emerald-700">
             Paid: {formatINR(sal.paid_amount)}
           </p>
-          <p className="text-amber-300">
+          <p className="text-amber-700">
             Pend: {formatINR(sal.pending_amount)}
           </p>
         </div>
@@ -432,8 +432,8 @@ function SalaryPaymentsContent() {
       <div
         className={`flex flex-col justify-between gap-2 rounded-xl border p-3.5 text-xs sm:flex-row sm:items-center ${
           inPaymentWindow
-            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
-            : "border-brand/35 bg-brand/10 text-violet-200"
+            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-800"
+            : "border-brand/35 bg-brand/10 text-violet-800"
         }`}
       >
         <div className="flex items-center gap-2">
@@ -451,14 +451,14 @@ function SalaryPaymentsContent() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
       )}
 
       {successMessage && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-800">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
           <span>{successMessage}</span>
         </div>

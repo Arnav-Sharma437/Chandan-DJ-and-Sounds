@@ -184,7 +184,7 @@ export function SalaryFormModal({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-6">
           {error && (
-            <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+            <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-800">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
               <span>{error}</span>
             </div>
@@ -233,7 +233,7 @@ export function SalaryFormModal({
               Rate Snapshot:{" "}
               <strong className="text-foreground">{snapshotType}</strong>
             </span>
-            <span className="font-semibold text-violet-300">
+            <span className="font-semibold text-violet-700">
               {formatINR(snapshotRate)}{" "}
               {snapshotType === "Salary" ? "/ month" : "/ day"}
             </span>
@@ -313,7 +313,7 @@ export function SalaryFormModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-violet-300">
+              <label className="text-xs font-medium text-violet-700">
                 Final Salary (Manual ₹) *
               </label>
               <input
@@ -468,13 +468,13 @@ export function RecordPaymentModal({
             </div>
             <div>
               <p className="text-muted-foreground">Paid</p>
-              <p className="mt-0.5 text-sm font-bold text-emerald-300">
+              <p className="mt-0.5 text-sm font-bold text-emerald-700">
                 {formatINR(salary.paid_amount)}
               </p>
             </div>
             <div>
               <p className="text-muted-foreground">Pending</p>
-              <p className="mt-0.5 text-sm font-bold text-amber-300">
+              <p className="mt-0.5 text-sm font-bold text-amber-700">
                 {formatINR(pending)}
               </p>
             </div>
@@ -483,7 +483,7 @@ export function RecordPaymentModal({
           {pending > 0 && (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+                <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-800">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
                   <span>{error}</span>
                 </div>
@@ -575,7 +575,7 @@ export function RecordPaymentModal({
                     <div>
                       <p className="font-mono text-foreground">
                         {tx.payment_date} ·{" "}
-                        <span className="text-violet-300">
+                        <span className="text-violet-700">
                           {tx.payment_mode}
                         </span>
                       </p>

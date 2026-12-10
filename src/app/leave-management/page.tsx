@@ -445,14 +445,14 @@ function LeaveManagementContent() {
       />
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
       )}
 
       {successMessage && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-800">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
           <span>{successMessage}</span>
         </div>
@@ -663,7 +663,7 @@ function LeaveManagementContent() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
                 {confirmReject ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-rose-300">Confirm reject?</span>
+                    <span className="text-rose-700">Confirm reject?</span>
                     <Button
                       variant="danger"
                       size="sm"

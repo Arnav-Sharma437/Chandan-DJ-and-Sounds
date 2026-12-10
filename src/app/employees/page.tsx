@@ -409,7 +409,7 @@ export default function EmployeesPage() {
                 className="h-9 w-9 shrink-0 rounded-full border border-border object-cover"
               />
             ) : (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brand/30 bg-brand/15 text-xs font-bold text-violet-200">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brand/30 bg-brand/15 text-xs font-bold text-violet-800">
                 {initials}
               </div>
             )}
@@ -491,7 +491,7 @@ export default function EmployeesPage() {
               {isReady ? "PIN Ready" : "PIN Reset Needed"}
             </Badge>
             {authInfo?.issue && (
-              <span className="max-w-[180px] text-[10px] leading-tight text-amber-300">
+              <span className="max-w-[180px] text-[10px] leading-tight text-amber-700">
                 {authInfo.issue}
               </span>
             )}
@@ -577,14 +577,14 @@ export default function EmployeesPage() {
       />
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
       )}
 
       {successMessage && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-800">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
           <span>{successMessage}</span>
         </div>
@@ -681,7 +681,7 @@ export default function EmployeesPage() {
             </div>
 
             {resetPinError && (
-              <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+              <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-800">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
                 <span>{resetPinError}</span>
               </div>

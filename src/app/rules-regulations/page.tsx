@@ -450,7 +450,7 @@ export default function RulesRegulationsPage() {
               className="ml-auto h-9 w-24 rounded border border-border bg-surface-elevated object-contain p-0.5"
             />
           ) : r.signature ? (
-            <span className="font-mono text-xs text-violet-300">
+            <span className="font-mono text-xs text-violet-700">
               {r.signature}
             </span>
           ) : (
@@ -517,14 +517,14 @@ export default function RulesRegulationsPage() {
       />
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
       )}
 
       {successMessage && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-800">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
           <span>{successMessage}</span>
         </div>
@@ -655,7 +655,7 @@ export default function RulesRegulationsPage() {
                 {(langView === "both" || langView === "hi") && (
                   <CardContent>
                     <div className="rounded-lg border border-border bg-surface-elevated/60 p-3 text-xs space-y-1">
-                      <p className="font-semibold text-violet-200">
+                      <p className="font-semibold text-violet-800">
                         {rule.title_hi}
                       </p>
                       <p className="text-muted-foreground">{rule.content_hi}</p>

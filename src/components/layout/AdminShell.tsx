@@ -162,7 +162,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {/* Sidebar Footer */}
       <div className="space-y-2 border-t border-border p-3">
         <div className="flex items-center gap-3 rounded-lg bg-surface-elevated/80 px-3 py-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/25 text-xs font-bold text-violet-200 ring-1 ring-brand/40">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/25 text-xs font-bold text-violet-800 ring-1 ring-brand/40">
             CS
           </div>
           <div className="min-w-0 flex-1">
@@ -178,7 +178,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           type="button"
           onClick={handleLogout}
           disabled={signingOut}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated/60 px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 disabled:opacity-50 cursor-pointer"
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated/60 px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-800 disabled:opacity-50 cursor-pointer"
         >
           <LogOut className="h-3.5 w-3.5" />
           {signingOut ? "Signing out..." : "Sign Out"}

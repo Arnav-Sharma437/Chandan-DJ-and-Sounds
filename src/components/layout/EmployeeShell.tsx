@@ -449,10 +449,15 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
-                className="flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-muted-foreground transition-transform active:scale-95 cursor-pointer"
+                className="relative flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-muted-foreground transition-transform active:scale-95 cursor-pointer"
               >
                 <Menu className="h-5 w-5" />
                 <span>More</span>
+                {unreadCount > 0 && (
+                  <span className="absolute right-3 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                    {unreadCount}
+                  </span>
+                )}
               </button>
             </div>
           </nav>

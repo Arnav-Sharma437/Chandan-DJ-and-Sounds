@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bell, Volume2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
+  ensureServiceWorkerRegistration,
   playNotificationChime,
   requestMobileNotificationPermission,
   showSystemNotificationPopup,
@@ -15,17 +16,20 @@ interface IncomingPopup {
   id: string;
   title: string;
   message: string;
+  href: string;
 }
 
 interface NotificationAlertListenerProps {
   /** For Employee portal, pass userId; for Admin portal, leave undefined/null. */
   recipientProfileId?: string | null;
+  isAdmin?: boolean;
   notificationsHref: string;
   onNewNotification?: () => void;
 }
 
 export function NotificationAlertListener({
   recipientProfileId,
+  isAdmin = false,
   notificationsHref,
   onNewNotification,
 }: NotificationAlertListenerProps) {
@@ -34,8 +38,10 @@ export function NotificationAlertListener({
   const seenIdsRef = useRef<Set<string>>(new Set());
   const initializedRef = useRef(false);
 
-  // Unlock audio on first tap anywhere and check Notification permission
+  // Register Service Worker, unlock audio on first tap, and check Notification permission
   useEffect(() => {
+    void ensureServiceWorkerRegistration();
+
     const handleGesture = () => {
       unlockNotificationAudio();
     };
@@ -47,7 +53,7 @@ export function NotificationAlertListener({
       "Notification" in window &&
       Notification.permission === "default"
     ) {
-      const timer = setTimeout(() => setShowEnablePrompt(true), 1200);
+      const timer = setTimeout(() => setShowEnablePrompt(true), 800);
       return () => {
         clearTimeout(timer);
         window.removeEventListener("pointerdown", handleGesture);
@@ -64,17 +70,13 @@ export function NotificationAlertListener({
   useEffect(() => {
     const supabase = createClient();
 
-    const triggerAlert = (row: {
-      id: string;
-      title: string;
-      message: string;
-    }) => {
+    const triggerAlert = (row: IncomingPopup) => {
       if (seenIdsRef.current.has(row.id)) return;
       seenIdsRef.current.add(row.id);
 
       playNotificationChime();
-      showSystemNotificationPopup(row.title, row.message, notificationsHref);
-      setPopup({ id: row.id, title: row.title, message: row.message });
+      void showSystemNotificationPopup(row.title, row.message, row.href);
+      setPopup(row);
       onNewNotification?.();
 
       setTimeout(() => {
@@ -83,88 +85,215 @@ export function NotificationAlertListener({
     };
 
     const seedOrPoll = async () => {
-      let query = supabase
+      let notifQuery = supabase
         .from("notifications")
         .select("id, title, message, is_read")
         .order("created_at", { ascending: false })
         .limit(10);
 
       if (recipientProfileId) {
-        query = query.eq("recipient_profile_id", recipientProfileId);
+        notifQuery = notifQuery.eq("recipient_profile_id", recipientProfileId);
       }
 
-      const { data } = await query;
-      const rows = (data ?? []) as Array<{
+      const [notifRes, leaveRes, advRes] = await Promise.all([
+        notifQuery,
+        isAdmin
+          ? supabase
+              .from("leave_requests")
+              .select("id, leave_type, from_date, status")
+              .eq("status", "Pending")
+              .order("created_at", { ascending: false })
+              .limit(10)
+          : Promise.resolve({ data: null }),
+        isAdmin
+          ? supabase
+              .from("advance_payments")
+              .select("id, requested_amount, status")
+              .eq("status", "Pending")
+              .order("created_at", { ascending: false })
+              .limit(10)
+          : Promise.resolve({ data: null }),
+      ]);
+
+      const notifRows = (notifRes.data ?? []) as Array<{
         id: string;
         title: string;
         message: string;
         is_read: boolean;
       }>;
+      const leaveRows = (leaveRes.data ?? []) as Array<{
+        id: string;
+        leave_type: string;
+        from_date: string;
+      }>;
+      const advRows = (advRes.data ?? []) as Array<{
+        id: string;
+        requested_amount: number;
+      }>;
 
       if (!initializedRef.current) {
-        for (const r of rows) {
-          seenIdsRef.current.add(r.id);
-        }
+        for (const r of notifRows) seenIdsRef.current.add(`notif-${r.id}`);
+        for (const l of leaveRows) seenIdsRef.current.add(`leave-${l.id}`);
+        for (const a of advRows) seenIdsRef.current.add(`adv-${a.id}`);
         initializedRef.current = true;
         return;
       }
 
-      const newestUnread = rows.find(
-        (r) => !r.is_read && !seenIdsRef.current.has(r.id)
+      const newNotif = notifRows.find(
+        (r) => !r.is_read && !seenIdsRef.current.has(`notif-${r.id}`)
       );
-      if (newestUnread) {
-        triggerAlert(newestUnread);
-      } else {
-        for (const r of rows) {
-          seenIdsRef.current.add(r.id);
+      if (newNotif) {
+        triggerAlert({
+          id: `notif-${newNotif.id}`,
+          title: newNotif.title,
+          message: newNotif.message,
+          href: notificationsHref,
+        });
+      }
+
+      if (isAdmin) {
+        const newLeave = leaveRows.find(
+          (l) => !seenIdsRef.current.has(`leave-${l.id}`)
+        );
+        if (newLeave) {
+          triggerAlert({
+            id: `leave-${newLeave.id}`,
+            title: "New Leave Approval Request",
+            message: `${newLeave.leave_type} leave requested starting ${newLeave.from_date}.`,
+            href: "/leave-management",
+          });
+        }
+
+        const newAdv = advRows.find(
+          (a) => !seenIdsRef.current.has(`adv-${a.id}`)
+        );
+        if (newAdv) {
+          triggerAlert({
+            id: `adv-${newAdv.id}`,
+            title: "New Advance Approval Request",
+            message: `Employee requested ₹${newAdv.requested_amount} advance.`,
+            href: "/advance-payments",
+          });
         }
       }
+
+      for (const r of notifRows) seenIdsRef.current.add(`notif-${r.id}`);
+      for (const l of leaveRows) seenIdsRef.current.add(`leave-${l.id}`);
+      for (const a of advRows) seenIdsRef.current.add(`adv-${a.id}`);
     };
 
     void seedOrPoll();
 
-    // Realtime subscription for instant popup + sound
+    // Realtime subscription for instant popup + sound + badge update
     const channel = supabase
       .channel(`notif-alerts-${recipientProfileId ?? "admin"}`)
       .on(
         "postgres_changes",
         {
-          event: "INSERT",
+          event: "*",
           schema: "public",
           table: "notifications",
         },
         (payload) => {
-          const row = payload.new as {
-            id?: string;
-            recipient_profile_id?: string | null;
-            title?: string;
-            message?: string;
-          };
-          if (!row?.id || !row.title) return;
-          if (
-            recipientProfileId &&
-            row.recipient_profile_id !== recipientProfileId
-          ) {
-            return;
+          onNewNotification?.();
+          if (payload.eventType === "INSERT") {
+            const row = payload.new as {
+              id?: string;
+              recipient_profile_id?: string | null;
+              title?: string;
+              message?: string;
+            };
+            if (!row?.id || !row.title) return;
+            if (
+              recipientProfileId &&
+              row.recipient_profile_id !== recipientProfileId
+            ) {
+              return;
+            }
+            triggerAlert({
+              id: `notif-${row.id}`,
+              title: row.title,
+              message: row.message ?? "",
+              href: notificationsHref,
+            });
           }
-          triggerAlert({
-            id: row.id,
-            title: row.title,
-            message: row.message ?? "",
-          });
         }
-      )
-      .subscribe();
+      );
 
+    if (isAdmin) {
+      channel
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "leave_requests",
+          },
+          (payload) => {
+            onNewNotification?.();
+            if (payload.eventType === "INSERT") {
+              const row = payload.new as {
+                id?: string;
+                leave_type?: string;
+                from_date?: string;
+                status?: string;
+              };
+              if (row?.id && row.status === "Pending") {
+                triggerAlert({
+                  id: `leave-${row.id}`,
+                  title: "New Leave Approval Request",
+                  message: `${row.leave_type ?? "Leave"} requested for ${
+                    row.from_date ?? "upcoming date"
+                  }.`,
+                  href: "/leave-management",
+                });
+              }
+            }
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "advance_payments",
+          },
+          (payload) => {
+            onNewNotification?.();
+            if (payload.eventType === "INSERT") {
+              const row = payload.new as {
+                id?: string;
+                requested_amount?: number;
+                status?: string;
+              };
+              if (row?.id && row.status === "Pending") {
+                triggerAlert({
+                  id: `adv-${row.id}`,
+                  title: "New Advance Approval Request",
+                  message: `Employee requested ₹${
+                    row.requested_amount ?? 0
+                  } advance.`,
+                  href: "/advance-payments",
+                });
+              }
+            }
+          }
+        );
+    }
+
+    channel.subscribe();
+
+    // Fast 4-second poll fallback so counts & popups stay instant on mobile
     const interval = setInterval(() => {
       void seedOrPoll();
-    }, 20000);
+      onNewNotification?.();
+    }, 4000);
 
     return () => {
       clearInterval(interval);
       void supabase.removeChannel(channel);
     };
-  }, [notificationsHref, onNewNotification, recipientProfileId]);
+  }, [isAdmin, notificationsHref, onNewNotification, recipientProfileId]);
 
   const handleEnableAlerts = async () => {
     await requestMobileNotificationPermission();
@@ -174,7 +303,7 @@ export function NotificationAlertListener({
 
   return (
     <>
-      {/* One-tap Mobile Sound & Popup Enable Banner */}
+      {/* One-tap Mobile Sound & System Notification Enable Banner */}
       {showEnablePrompt && !popup && (
         <div className="fixed bottom-20 right-3 left-3 z-50 mx-auto max-w-md rounded-2xl border border-violet-200 bg-white/95 p-3 shadow-xl backdrop-blur-xl sm:left-auto sm:right-6 lg:bottom-6">
           <div className="flex items-center justify-between gap-3">
@@ -187,7 +316,7 @@ export function NotificationAlertListener({
                   Enable Mobile Alerts &amp; Sound
                 </p>
                 <p className="truncate text-[11px] text-slate-600">
-                  Tap Allow for instant popup &amp; chime notifications
+                  Allow system popups &amp; notification chime
                 </p>
               </div>
             </div>
@@ -217,7 +346,7 @@ export function NotificationAlertListener({
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-4 right-3 left-3 z-50 mx-auto max-w-md animate-in fade-in slide-in-from-top-3 rounded-2xl border-2 border-violet-600 bg-white/95 p-4 shadow-2xl shadow-violet-900/15 backdrop-blur-xl sm:left-auto sm:right-6"
+          className="fixed top-4 right-3 left-3 z-50 mx-auto max-w-md rounded-2xl border-2 border-violet-600 bg-white/95 p-4 shadow-2xl shadow-violet-900/15 backdrop-blur-xl sm:left-auto sm:right-6"
         >
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
@@ -230,11 +359,11 @@ export function NotificationAlertListener({
               </p>
               <div className="mt-2.5 flex items-center gap-3">
                 <Link
-                  href={notificationsHref}
+                  href={popup.href}
                   onClick={() => setPopup(null)}
                   className="text-xs font-bold text-violet-700 hover:underline"
                 >
-                  Open Notification &rarr;
+                  Open Now &rarr;
                 </Link>
               </div>
             </div>

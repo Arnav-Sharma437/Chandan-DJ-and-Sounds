@@ -18,6 +18,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: `${APP_CONFIG.name} — ${APP_CONFIG.systemTitle}`,
   description: APP_CONFIG.description,
+  manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",

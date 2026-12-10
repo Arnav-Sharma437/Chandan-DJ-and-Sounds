@@ -1,0 +1,17 @@
+{
+  "name": "Chandan DJ & Sounds",
+  "short_name": "Chandan DJ",
+  "description": "Chandan DJ & Sounds — Staff Management & Event Portal",
+  "start_url": "/login",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

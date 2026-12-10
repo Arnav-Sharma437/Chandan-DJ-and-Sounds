@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -27,33 +27,76 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pendingLeavesCount, setPendingLeavesCount] = useState(0);
+  const [pendingAdvancesCount, setPendingAdvancesCount] = useState(0);
 
-  useEffect(() => {
-    if (pathname === "/login") return;
-    let cancelled = false;
-    const supabase = createClient();
-    supabase
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("is_read", false)
-      .then(({ count }) => {
-        if (!cancelled && typeof count === "number") {
-          setUnreadCount(count);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [pathname]);
-
-  if (
+  const isPublicOrEmployee =
     pathname === "/" ||
     pathname === "/login" ||
     pathname === "/employee" ||
-    pathname.startsWith("/employee/")
-  ) {
+    pathname.startsWith("/employee/");
+
+  const refreshCounts = useCallback(async () => {
+    if (isPublicOrEmployee) return;
+    const supabase = createClient();
+    const [notifRes, leaveRes, advRes] = await Promise.all([
+      supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("is_read", false),
+      supabase
+        .from("leave_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "Pending"),
+      supabase
+        .from("advance_payments")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "Pending"),
+    ]);
+
+    if (typeof notifRes.count === "number") setUnreadCount(notifRes.count);
+    if (typeof leaveRes.count === "number")
+      setPendingLeavesCount(leaveRes.count);
+    if (typeof advRes.count === "number")
+      setPendingAdvancesCount(advRes.count);
+  }, [isPublicOrEmployee]);
+
+  useEffect(() => {
+    if (isPublicOrEmployee) return;
+    let cancelled = false;
+    const supabase = createClient();
+    Promise.all([
+      supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("is_read", false),
+      supabase
+        .from("leave_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "Pending"),
+      supabase
+        .from("advance_payments")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "Pending"),
+    ]).then(([notifRes, leaveRes, advRes]) => {
+      if (cancelled) return;
+      if (typeof notifRes.count === "number") setUnreadCount(notifRes.count);
+      if (typeof leaveRes.count === "number")
+        setPendingLeavesCount(leaveRes.count);
+      if (typeof advRes.count === "number")
+        setPendingAdvancesCount(advRes.count);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isPublicOrEmployee, pathname]);
+
+  if (isPublicOrEmployee) {
     return <>{children}</>;
   }
+
+  const totalActionAlerts =
+    unreadCount + pendingLeavesCount + pendingAdvancesCount;
 
   const handleLogout = async () => {
     setSigningOut(true);
@@ -140,18 +183,33 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     />
                     <span className="truncate">{item.label}</span>
                   </span>
-                  {item.badge && (
-                    <span
-                      className={cn(
-                        "ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
-                        isActive
-                          ? "bg-brand text-white"
-                          : "bg-violet-100 text-violet-700"
-                      )}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
+                  {(() => {
+                    const dynamicCount =
+                      item.href === "/notifications"
+                        ? unreadCount
+                        : item.href === "/leave-management"
+                        ? pendingLeavesCount
+                        : item.href === "/advance-payments"
+                        ? pendingAdvancesCount
+                        : 0;
+                    const badgeLabel =
+                      dynamicCount > 0 ? String(dynamicCount) : item.badge;
+                    if (!badgeLabel) return null;
+                    return (
+                      <span
+                        className={cn(
+                          "ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold",
+                          isActive
+                            ? "bg-brand text-white"
+                            : dynamicCount > 0
+                            ? "bg-rose-600 text-white"
+                            : "bg-violet-100 text-violet-700"
+                        )}
+                      >
+                        {badgeLabel}
+                      </span>
+                    );
+                  })()}
                 </Link>
               );
             })}
@@ -269,7 +327,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="mx-auto w-full max-w-7xl">{children}</div>
         </main>
 
-        <NotificationAlertListener notificationsHref="/notifications" />
+        <NotificationAlertListener
+          isAdmin
+          notificationsHref="/notifications"
+          onNewNotification={() => void refreshCounts()}
+        />
 
         {/* Native Mobile App Bottom Navigation */}
         <nav
@@ -310,10 +372,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-muted-foreground transition-transform active:scale-95 cursor-pointer"
+              className="relative flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-muted-foreground transition-transform active:scale-95 cursor-pointer"
             >
               <Menu className="h-5 w-5" />
               <span>More</span>
+              {totalActionAlerts > 0 && (
+                <span className="absolute right-3 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                  {totalActionAlerts}
+                </span>
+              )}
             </button>
           </div>
         </nav>

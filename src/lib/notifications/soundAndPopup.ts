@@ -1,6 +1,8 @@
 "use client";
 
 let sharedAudioCtx: AudioContext | null = null;
+let swRegistrationPromise: Promise<ServiceWorkerRegistration | null> | null =
+  null;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -16,6 +18,21 @@ function getAudioContext(): AudioContext | null {
     void sharedAudioCtx.resume().catch(() => {});
   }
   return sharedAudioCtx;
+}
+
+export function ensureServiceWorkerRegistration(): Promise<ServiceWorkerRegistration | null> {
+  if (
+    typeof window === "undefined" ||
+    !("serviceWorker" in navigator)
+  ) {
+    return Promise.resolve(null);
+  }
+  if (!swRegistrationPromise) {
+    swRegistrationPromise = navigator.serviceWorker
+      .register("/sw.js", { scope: "/" })
+      .catch(() => null);
+  }
+  return swRegistrationPromise;
 }
 
 /**
@@ -42,7 +59,7 @@ export function playNotificationChime(): void {
       osc.frequency.setValueAtTime(freq, now + startOffset);
 
       gain.gain.setValueAtTime(0.001, now + startOffset);
-      gain.gain.exponentialRampToValueAtTime(0.22, now + startOffset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.24, now + startOffset + 0.02);
       gain.gain.exponentialRampToValueAtTime(
         0.001,
         now + startOffset + duration
@@ -58,18 +75,21 @@ export function playNotificationChime(): void {
     playTone(1174.66, 0.14, 0.28);
 
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-      navigator.vibrate([150, 75, 150]);
+      navigator.vibrate([180, 80, 180]);
     }
   } catch {
     // Ignore audio errors when blocked by browser autoplay policy
   }
 }
 
-export async function requestMobileNotificationPermission(): Promise<NotificationPermission | "unsupported"> {
+export async function requestMobileNotificationPermission(): Promise<
+  NotificationPermission | "unsupported"
+> {
   if (typeof window === "undefined" || !("Notification" in window)) {
     return "unsupported";
   }
   unlockNotificationAudio();
+  await ensureServiceWorkerRegistration();
   if (Notification.permission === "granted") {
     return "granted";
   }
@@ -79,17 +99,38 @@ export async function requestMobileNotificationPermission(): Promise<Notificatio
   return Notification.requestPermission();
 }
 
-export function showSystemNotificationPopup(
+/**
+ * Shows an OS-level system notification via ServiceWorkerRegistration.showNotification()
+ * (required by Android Chrome for system tray popups), falling back to window.Notification.
+ */
+export async function showSystemNotificationPopup(
   title: string,
   body: string,
   targetUrl?: string
-): void {
+): Promise<void> {
   if (typeof window === "undefined" || !("Notification" in window)) {
     return;
   }
   if (Notification.permission !== "granted") {
     return;
   }
+
+  try {
+    const registration = await ensureServiceWorkerRegistration();
+    if (registration && "showNotification" in registration) {
+      await registration.showNotification(title, {
+        body,
+        icon: "/icon.svg",
+        badge: "/icon.svg",
+        tag: `chandan-dj-${Date.now()}`,
+        data: { url: targetUrl ?? "/" },
+      });
+      return;
+    }
+  } catch {
+    // Fall back to window.Notification
+  }
+
   try {
     const notif = new Notification(title, {
       body,
@@ -105,6 +146,6 @@ export function showSystemNotificationPopup(
       notif.close();
     };
   } catch {
-    // Some mobile browsers require ServiceWorkerRegistration.showNotification
+    // Ignored when browser blocks direct Notification constructor
   }
 }

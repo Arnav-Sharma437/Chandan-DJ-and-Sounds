@@ -32,6 +32,7 @@ import {
 } from "@/lib/supabase/finance";
 import { formatINR } from "@/data/mockData";
 import type {
+  DbAdvancePayment,
   DbPaymentMode,
   DbSalaryPayment,
   FinanceEmployeeOption,
@@ -46,6 +47,7 @@ function SalaryPaymentsContent() {
 
   const [salaries, setSalaries] = useState<DbSalaryPayment[]>([]);
   const [employees, setEmployees] = useState<FinanceEmployeeOption[]>([]);
+  const [advances, setAdvances] = useState<DbAdvancePayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -64,7 +66,7 @@ function SalaryPaymentsContent() {
 
   const loadData = useCallback(async () => {
     const supabase = createClient();
-    const [salRes, empRes] = await Promise.all([
+    const [salRes, empRes, advRes] = await Promise.all([
       supabase
         .from("salary_payments")
         .select(
@@ -78,14 +80,21 @@ function SalaryPaymentsContent() {
           "id, profile_id, employee_code, full_name, employee_type, monthly_salary, daily_wage, status"
         )
         .order("full_name", { ascending: true }),
+      supabase
+        .from("advance_payments")
+        .select("*")
+        .in("status", ["Approved", "Partially Recovered"])
+        .order("advance_date", { ascending: true }),
     ]);
 
     if (salRes.error) throw new Error(salRes.error.message);
     if (empRes.error) throw new Error(empRes.error.message);
+    if (advRes.error) throw new Error(advRes.error.message);
 
     return {
       salaries: (salRes.data ?? []) as DbSalaryPayment[],
       employees: (empRes.data ?? []) as FinanceEmployeeOption[],
+      advances: (advRes.data ?? []) as DbAdvancePayment[],
     };
   }, []);
 
@@ -96,6 +105,7 @@ function SalaryPaymentsContent() {
       const res = await loadData();
       setSalaries(res.salaries);
       setEmployees(res.employees);
+      setAdvances(res.advances);
       setPayingSalary((curr) =>
         curr ? res.salaries.find((s) => s.id === curr.id) ?? null : null
       );
@@ -115,6 +125,7 @@ function SalaryPaymentsContent() {
         if (!cancelled) {
           setSalaries(res.salaries);
           setEmployees(res.employees);
+          setAdvances(res.advances);
           setError(null);
         }
       })
@@ -166,7 +177,7 @@ function SalaryPaymentsContent() {
     if (!user) throw new Error("Admin session expired. Please sign in again.");
 
     if (formMode === "create") {
-      const { error: insertError } = await supabase
+      const { data: createdSalary, error: insertError } = await supabase
         .from("salary_payments")
         .insert({
           employee_id: values.employee_id,
@@ -181,7 +192,9 @@ function SalaryPaymentsContent() {
           final_salary: values.final_salary,
           remarks: values.remarks || null,
           processed_by: user.id,
-        });
+        })
+        .select("id")
+        .single();
 
       if (insertError) {
         if (insertError.code === "23505") {
@@ -190,6 +203,51 @@ function SalaryPaymentsContent() {
           );
         }
         throw new Error(insertError.message);
+      }
+
+      // Automatically record advance recovery for deducted amount so remaining advance updates
+      if (createdSalary?.id && values.advance_deduction > 0) {
+        let remainingToRecover = values.advance_deduction;
+        const empOpenAdvances = advances.filter(
+          (a) => a.employee_id === values.employee_id
+        );
+
+        for (const adv of empOpenAdvances) {
+          if (remainingToRecover <= 0) break;
+          const approved = Number(adv.approved_amount ?? adv.requested_amount);
+          const alreadyRecovered = Number(adv.recovered_amount ?? 0);
+          const advOutstanding = Math.max(0, approved - alreadyRecovered);
+          if (advOutstanding <= 0) continue;
+
+          const recoverNow = Math.min(remainingToRecover, advOutstanding);
+          const newRecoveredTotal = alreadyRecovered + recoverNow;
+          const nextAdvStatus =
+            newRecoveredTotal >= approved ? "Settled" : "Partially Recovered";
+
+          const { error: recErr } = await supabase
+            .from("advance_recoveries")
+            .insert({
+              advance_id: adv.id,
+              employee_id: values.employee_id,
+              salary_payment_id: createdSalary.id,
+              recovered_amount: recoverNow,
+              recovery_date: todayStr,
+              notes: `Deducted from ${values.salary_month.slice(0, 7)} salary`,
+              recorded_by: user.id,
+            });
+
+          if (!recErr) {
+            await supabase
+              .from("advance_payments")
+              .update({
+                recovered_amount: newRecoveredTotal,
+                status: nextAdvStatus,
+              })
+              .eq("id", adv.id);
+          }
+
+          remainingToRecover -= recoverNow;
+        }
       }
 
       setFormOpen(false);
@@ -262,6 +320,17 @@ function SalaryPaymentsContent() {
     );
   };
 
+  const outstandingAdvanceByEmployee = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const adv of advances) {
+      const approved = Number(adv.approved_amount ?? adv.requested_amount);
+      const recovered = Number(adv.recovered_amount ?? 0);
+      const rem = Math.max(0, approved - recovered);
+      map[adv.employee_id] = (map[adv.employee_id] ?? 0) + rem;
+    }
+    return map;
+  }, [advances]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return salaries.filter((sal) => {
@@ -325,12 +394,28 @@ function SalaryPaymentsContent() {
       key: "deductions",
       header: "Deductions",
       align: "right",
-      render: (sal) => (
-        <div className="text-xs text-rose-700">
-          <p>Adv: -{formatINR(sal.advance_deduction)}</p>
-          <p>Fine: -{formatINR(sal.fine_deduction)}</p>
-        </div>
-      ),
+      render: (sal) => {
+        const remAdv = outstandingAdvanceByEmployee[sal.employee_id] ?? 0;
+        return (
+          <div className="text-xs space-y-0.5">
+            <p className="text-rose-700">
+              Adv: -{formatINR(sal.advance_deduction)}
+            </p>
+            <p className="text-rose-700">
+              Fine: -{formatINR(sal.fine_deduction)}
+            </p>
+            <p
+              className={
+                remAdv > 0
+                  ? "font-semibold text-amber-700"
+                  : "text-emerald-700"
+              }
+            >
+              Rem. Adv: {formatINR(remAdv)}
+            </p>
+          </div>
+        );
+      },
     },
     {
       key: "final",
@@ -544,6 +629,7 @@ function SalaryPaymentsContent() {
           defaultMonth={selectedMonth || currentMonthStr}
           initialRecord={editingSalary}
           employees={employees}
+          outstandingAdvanceByEmployee={outstandingAdvanceByEmployee}
           onClose={() => {
             setFormOpen(false);
             setEditingSalary(null);

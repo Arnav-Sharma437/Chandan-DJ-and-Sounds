@@ -15,13 +15,14 @@ import {
 } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { formatINR } from "@/data/mockData";
-import type { DbSalaryPayment } from "@/types/finance";
+import type { DbAdvancePayment, DbSalaryPayment } from "@/types/finance";
 
 export default function EmployeeSalaryPage() {
   const { context } = useEmployeePortal();
   const employee = context?.employee;
 
   const [salaries, setSalaries] = useState<DbSalaryPayment[]>([]);
+  const [remainingAdvance, setRemainingAdvance] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,20 +31,36 @@ export default function EmployeeSalaryPage() {
     let cancelled = false;
     const supabase = createClient();
 
-    supabase
-      .from("salary_payments")
-      .select("*, salary_transactions(*)")
-      .eq("employee_id", employee.id)
-      .order("salary_month", { ascending: false })
-      .then(({ data, error: fetchError }) => {
-        if (cancelled) return;
-        if (fetchError) {
-          setError(fetchError.message);
-        } else {
-          setSalaries((data ?? []) as DbSalaryPayment[]);
-        }
-        setLoading(false);
-      });
+    Promise.all([
+      supabase
+        .from("salary_payments")
+        .select("*, salary_transactions(*)")
+        .eq("employee_id", employee.id)
+        .order("salary_month", { ascending: false }),
+      supabase
+        .from("advance_payments")
+        .select("approved_amount, requested_amount, recovered_amount, status")
+        .eq("employee_id", employee.id)
+        .in("status", ["Approved", "Partially Recovered"]),
+    ]).then(([salRes, advRes]) => {
+      if (cancelled) return;
+      if (salRes.error) {
+        setError(salRes.error.message);
+      } else {
+        setSalaries((salRes.data ?? []) as DbSalaryPayment[]);
+      }
+      const advRows = (advRes.data ?? []) as Pick<
+        DbAdvancePayment,
+        "approved_amount" | "requested_amount" | "recovered_amount" | "status"
+      >[];
+      const rem = advRows.reduce((sum, a) => {
+        const approved = Number(a.approved_amount ?? a.requested_amount);
+        const rec = Number(a.recovered_amount ?? 0);
+        return sum + Math.max(0, approved - rec);
+      }, 0);
+      setRemainingAdvance(rem);
+      setLoading(false);
+    });
 
     return () => {
       cancelled = true;
@@ -73,7 +90,7 @@ export default function EmployeeSalaryPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Total Final Salary"
           value={formatINR(totalEarned)}
@@ -87,10 +104,17 @@ export default function EmployeeSalaryPage() {
           tone="emerald"
         />
         <StatCard
-          label="Pending Amount"
+          label="Pending Salary"
           value={formatINR(totalPending)}
           icon={IndianRupee}
           tone="amber"
+        />
+        <StatCard
+          label="Remaining Advance"
+          value={formatINR(remainingAdvance)}
+          subtitle="Balance left to recover"
+          icon={IndianRupee}
+          tone="rose"
         />
       </div>
 

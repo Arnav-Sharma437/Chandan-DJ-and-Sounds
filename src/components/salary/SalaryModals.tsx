@@ -16,6 +16,7 @@ interface SalaryFormModalProps {
   defaultMonth: string;
   initialRecord?: DbSalaryPayment | null;
   employees: FinanceEmployeeOption[];
+  outstandingAdvanceByEmployee?: Record<string, number>;
   onClose: () => void;
   onSubmit: (values: {
     employee_id: string;
@@ -38,6 +39,7 @@ export function SalaryFormModal({
   defaultMonth,
   initialRecord,
   employees,
+  outstandingAdvanceByEmployee = {},
   onClose,
   onSubmit,
 }: SalaryFormModalProps) {
@@ -70,7 +72,7 @@ export function SalaryFormModal({
   const [advanceDeduction, setAdvanceDeduction] = useState(
     mode === "edit" && initialRecord
       ? String(initialRecord.advance_deduction)
-      : "0"
+      : String(outstandingAdvanceByEmployee[firstActive?.id ?? ""] ?? 0)
   );
   const [fineDeduction, setFineDeduction] = useState(
     mode === "edit" && initialRecord
@@ -199,7 +201,15 @@ export function SalaryFormModal({
                 required
                 disabled={mode === "edit"}
                 value={employeeId}
-                onChange={(e) => setEmployeeId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setEmployeeId(nextId);
+                  if (mode === "create") {
+                    setAdvanceDeduction(
+                      String(outstandingAdvanceByEmployee[nextId] ?? 0)
+                    );
+                  }
+                }}
                 className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground disabled:opacity-60 focus:border-brand focus:outline-none"
               >
                 <option value="" disabled>
@@ -296,6 +306,23 @@ export function SalaryFormModal({
                 onChange={(e) => setAdvanceDeduction(e.target.value)}
                 className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground focus:border-brand focus:outline-none"
               />
+              {(() => {
+                const currentOutstanding =
+                  outstandingAdvanceByEmployee[employeeId] ?? 0;
+                const deducting = Math.max(0, Number(advanceDeduction) || 0);
+                const remainingAfter =
+                  mode === "create"
+                    ? Math.max(0, currentOutstanding - deducting)
+                    : currentOutstanding;
+                return (
+                  <p className="text-[11px] text-muted-foreground">
+                    Approved Adv: {formatINR(currentOutstanding)} &bull;{" "}
+                    <span className="font-semibold text-amber-700">
+                      Remaining: {formatINR(remainingAfter)}
+                    </span>
+                  </p>
+                );
+              })()}
             </div>
 
             <div className="space-y-1.5">

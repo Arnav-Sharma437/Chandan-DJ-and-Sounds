@@ -10,8 +10,8 @@ import {
   Disc3,
   Headphones,
   Home,
-  Image as ImageIcon,
   LayoutGrid,
+  LogIn,
   Menu,
   MessageCircle,
   Mic2,
@@ -823,17 +823,17 @@ export function LandingPage({
         </div>
       </footer>
 
-      {/* Native Mobile App Bottom Navigation Bar */}
+      {/* Native Mobile App Bottom Navigation Bar (Prominent Login for Staff) */}
       <nav
         aria-label="Mobile quick actions"
-        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-slate-900 bg-white/85 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-slate-900 bg-white/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <div className="grid h-16 grid-cols-5 items-center px-1">
+        <div className="grid h-16 grid-cols-5 items-center gap-1 px-1.5">
           <a
             href="#top"
             className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold text-slate-700 transition-transform active:scale-95 hover:text-violet-700"
           >
-            <Home className="h-5 w-5 text-violet-700" />
+            <Home className="h-5 w-5 text-slate-700" />
             <span>Home</span>
           </a>
           <a
@@ -843,13 +843,13 @@ export function LandingPage({
             <LayoutGrid className="h-5 w-5" />
             <span>Services</span>
           </a>
-          <a
-            href="#gallery"
-            className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold text-slate-700 transition-transform active:scale-95 hover:text-violet-700"
+          <Link
+            href="/login"
+            className="flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-slate-900 bg-violet-600 py-1.5 text-[11px] font-extrabold text-white shadow-[2px_2px_0px_0px_#0f172a] transition-transform active:scale-95"
           >
-            <ImageIcon className="h-5 w-5" />
-            <span>Gallery</span>
-          </a>
+            <LogIn className="h-5 w-5" />
+            <span>Login</span>
+          </Link>
           <a
             href={
               cleanPhone

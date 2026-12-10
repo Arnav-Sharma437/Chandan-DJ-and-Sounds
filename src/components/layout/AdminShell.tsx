@@ -18,6 +18,7 @@ import {
 import { NAV_GROUPS } from "@/lib/navigation";
 import { APP_CONFIG } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
+import { NotificationAlertListener } from "@/components/notifications/NotificationAlertListener";
 import { cn } from "@/lib/cn";
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -267,6 +268,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <main className="flex-1 px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-6 lg:pb-8">
           <div className="mx-auto w-full max-w-7xl">{children}</div>
         </main>
+
+        <NotificationAlertListener notificationsHref="/notifications" />
 
         {/* Native Mobile App Bottom Navigation */}
         <nav

@@ -36,6 +36,7 @@ import {
 } from "@/lib/supabase/employee";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { NotificationAlertListener } from "@/components/notifications/NotificationAlertListener";
 
 interface EmployeePortalState {
   context: EmployeePortalContext | null;
@@ -387,6 +388,14 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
               children
             )}
           </main>
+
+          {context?.userId && (
+            <NotificationAlertListener
+              recipientProfileId={context.userId}
+              notificationsHref="/employee/notifications"
+              onNewNotification={() => void loadContext()}
+            />
+          )}
 
           {/* Native Mobile App Bottom Navigation */}
           <nav

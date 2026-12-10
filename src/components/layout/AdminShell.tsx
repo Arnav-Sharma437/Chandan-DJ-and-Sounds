@@ -86,7 +86,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <p className="truncate text-sm font-bold tracking-tight text-foreground">
               {APP_CONFIG.name}
             </p>
-            <p className="truncate text-[11px] font-medium text-violet-300/90">
+            <p className="truncate text-[11px] font-medium text-violet-700">
               Staff Management
             </p>
           </div>
@@ -124,7 +124,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   className={cn(
                     "group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-all",
                     isActive
-                      ? "bg-brand/18 text-violet-200 shadow-sm ring-1 ring-brand/35"
+                      ? "bg-violet-50 text-violet-800 shadow-xs ring-1 ring-violet-200"
                       : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                   )}
                 >
@@ -133,7 +133,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                       className={cn(
                         "h-4 w-4 shrink-0 transition-colors",
                         isActive
-                          ? "text-violet-400"
+                          ? "text-violet-700"
                           : "text-muted-foreground group-hover:text-foreground"
                       )}
                     />
@@ -145,7 +145,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                         "ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
                         isActive
                           ? "bg-brand text-white"
-                          : "bg-brand/20 text-violet-300"
+                          : "bg-violet-100 text-violet-700"
                       )}
                     >
                       {item.badge}
@@ -253,7 +253,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={handleLogout}
               disabled={signingOut}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 disabled:opacity-50 cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 cursor-pointer"
               aria-label="Sign out"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -291,13 +291,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   href={tab.href}
                   className={cn(
                     "flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-transform active:scale-95",
-                    active ? "text-brand-light" : "text-muted-foreground"
+                    active ? "text-violet-700 font-semibold" : "text-muted-foreground"
                   )}
                 >
                   <Icon
                     className={cn(
                       "h-5 w-5",
-                      active ? "text-brand-light" : "text-muted-foreground"
+                      active ? "text-violet-700" : "text-muted-foreground"
                     )}
                   />
                   <span className="truncate">{tab.label}</span>

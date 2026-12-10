@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   description: APP_CONFIG.description,
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: APP_CONFIG.name,
   },
 };
@@ -29,7 +29,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#070b16",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({

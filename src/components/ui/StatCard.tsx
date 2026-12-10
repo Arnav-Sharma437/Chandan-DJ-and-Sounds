@@ -15,11 +15,11 @@ export interface StatCardProps {
 }
 
 const toneStyles: Record<AccentTone, string> = {
-  purple: "bg-brand/15 text-violet-300 border-brand/25",
-  emerald: "bg-emerald-500/15 text-emerald-300 border-emerald-500/25",
-  rose: "bg-rose-500/15 text-rose-300 border-rose-500/25",
-  amber: "bg-amber-500/15 text-amber-300 border-amber-500/25",
-  sky: "bg-sky-500/15 text-sky-300 border-sky-500/25",
+  purple: "bg-violet-50 text-violet-700 border-violet-200",
+  emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  rose: "bg-rose-50 text-rose-700 border-rose-200",
+  amber: "bg-amber-50 text-amber-700 border-amber-200",
+  sky: "bg-sky-50 text-sky-700 border-sky-200",
 };
 
 export function StatCard({

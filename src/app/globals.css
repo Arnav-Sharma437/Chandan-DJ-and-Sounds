@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --background: #070b16;
-  --foreground: #f1f5f9;
-  --surface: #0d1326;
-  --surface-elevated: #131c36;
-  --sidebar: #090e1d;
-  --muted: #16203d;
-  --muted-foreground: #94a3b8;
-  --border: #1e2949;
-  --brand: #8b5cf6;
-  --brand-hover: #7c3aed;
-  --brand-soft: rgba(139, 92, 246, 0.14);
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --surface-elevated: #f1f5f9;
+  --sidebar: #ffffff;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --border: #e2e8f0;
+  --brand: #7c3aed;
+  --brand-hover: #6d28d9;
+  --brand-soft: rgba(124, 58, 237, 0.1);
   --brand-foreground: #ffffff;
-  --danger: #f43f5e;
+  --danger: #e11d48;
   --danger-foreground: #ffffff;
 }
 
@@ -27,6 +27,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-brand: var(--brand);
+  --color-brand-light: #6d28d9;
   --color-brand-hover: var(--brand-hover);
   --color-brand-soft: var(--brand-soft);
   --color-brand-foreground: var(--brand-foreground);
@@ -37,7 +38,7 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
 }
@@ -45,12 +46,12 @@ html {
 body {
   background: radial-gradient(
       circle at 80% -10%,
-      rgba(139, 92, 246, 0.14),
+      rgba(124, 58, 237, 0.06),
       transparent 45%
     ),
     radial-gradient(
       circle at 10% 20%,
-      rgba(56, 189, 248, 0.06),
+      rgba(37, 99, 235, 0.05),
       transparent 35%
     ),
     var(--background);

@@ -286,7 +286,7 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
               size="sm"
               onClick={handleLogout}
               disabled={loggingOut}
-              className="w-full justify-start text-rose-300 hover:bg-rose-500/10 hover:text-rose-200"
+              className="w-full justify-start text-rose-700 hover:bg-rose-50 hover:text-rose-800"
             >
               <LogOut className="h-4 w-4" />
               {loggingOut ? "Signing out..." : "Logout"}
@@ -359,7 +359,7 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
                 <h2 className="text-base font-semibold text-foreground">
                   Unable to load Employee Account
                 </h2>
-                <p className="text-sm text-rose-200">{error}</p>
+                <p className="text-sm text-rose-700">{error}</p>
                 <div className="flex justify-center gap-2">
                   <Button variant="secondary" size="sm" onClick={loadContext}>
                     Retry
@@ -375,7 +375,7 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
                 <h2 className="text-base font-semibold text-foreground">
                   Rules Acceptance Required (v{context?.currentRulesVersion})
                 </h2>
-                <p className="text-sm text-amber-200">
+                <p className="text-sm text-amber-800">
                   Please read and digitally sign the latest company rules before
                   accessing your dashboard.
                 </p>
@@ -422,7 +422,7 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
                     href={locked ? "/employee/rules?required=1" : tab.href}
                     className={`flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-transform active:scale-95 ${
                       active
-                        ? "text-brand-light"
+                        ? "text-violet-700 font-semibold"
                         : locked
                         ? "text-muted-foreground/40"
                         : "text-muted-foreground"
@@ -430,7 +430,7 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
                   >
                     <Icon
                       className={`h-5 w-5 ${
-                        active ? "text-brand-light" : "text-muted-foreground"
+                        active ? "text-violet-700" : "text-muted-foreground"
                       }`}
                     />
                     <span className="truncate">{tab.label}</span>

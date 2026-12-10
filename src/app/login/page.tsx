@@ -350,7 +350,7 @@ function LoginPortal() {
         return;
       }
 
-      router.replace("/");
+      router.replace("/admin");
       router.refresh();
     } catch {
       setError("Unable to sign in right now. Please try again.");

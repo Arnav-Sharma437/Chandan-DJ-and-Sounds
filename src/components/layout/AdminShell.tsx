@@ -46,6 +46,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   if (
+    pathname === "/" ||
     pathname === "/login" ||
     pathname === "/employee" ||
     pathname.startsWith("/employee/")
@@ -74,7 +75,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {/* Brand Header */}
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4">
         <Link
-          href="/"
+          href="/admin"
           onClick={() => setMobileOpen(false)}
           className="flex items-center gap-3"
         >
@@ -111,8 +112,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
             {group.items.map((item) => {
               const Icon = item.icon;
               const isActive =
-                item.href === "/"
-                  ? pathname === "/"
+                item.href === "/admin"
+                  ? pathname === "/admin"
                   : pathname.startsWith(item.href);
 
               return (
@@ -274,15 +275,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
         >
           <div className="grid h-16 grid-cols-5 items-center px-1">
             {[
-              { label: "Home", href: "/", icon: LayoutDashboard },
+              { label: "Home", href: "/admin", icon: LayoutDashboard },
               { label: "Employees", href: "/employees", icon: Users },
               { label: "Attendance", href: "/attendance", icon: CalendarCheck2 },
               { label: "Bookings", href: "/bookings", icon: CalendarClock },
             ].map((tab) => {
               const Icon = tab.icon;
               const active =
-                tab.href === "/"
-                  ? pathname === "/"
+                tab.href === "/admin"
+                  ? pathname === "/admin"
                   : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
               return (
                 <Link

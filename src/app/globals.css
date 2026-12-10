@@ -38,6 +38,7 @@
 
 html {
   color-scheme: dark;
+  scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
 }
 

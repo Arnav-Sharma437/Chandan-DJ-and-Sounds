@@ -34,7 +34,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Overview",
     items: [
-      { label: "Dashboard", href: "/", icon: LayoutDashboard },
+      { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
       { label: "Employees", href: "/employees", icon: Users },
       { label: "Attendance", href: "/attendance", icon: UserCheck },
     ],

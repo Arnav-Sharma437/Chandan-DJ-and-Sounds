@@ -9,6 +9,9 @@ import {
   Clock,
   Disc3,
   Headphones,
+  Home,
+  Image as ImageIcon,
+  LayoutGrid,
   Menu,
   MessageCircle,
   Mic2,
@@ -27,6 +30,7 @@ interface ServiceItem {
   num: string;
   title: string;
   subtitle: string;
+  image: string;
   description: string;
   highlights: string[];
   accentShadow: string;
@@ -40,6 +44,7 @@ const SERVICES: ServiceItem[] = [
     num: "01",
     title: "Wedding DJ & Sangeet",
     subtitle: "High-Energy Celebrations",
+    image: "/images/landing/hero-dj.jpg",
     description:
       "Curated Bollywood, Punjabi, and EDM sets tailored for Sangeet nights, cocktail parties, and grand wedding receptions.",
     highlights: [
@@ -56,6 +61,7 @@ const SERVICES: ServiceItem[] = [
     num: "02",
     title: "Baraat & Roadshow Sound",
     subtitle: "Powerful Mobile Audio",
+    image: "/images/landing/gallery-wedding.jpg",
     description:
       "Punchy bass and crystal-clear outdoor projection designed to keep your Baraat procession vibrant from start to finish.",
     highlights: [
@@ -72,6 +78,7 @@ const SERVICES: ServiceItem[] = [
     num: "03",
     title: "Line-Array & Live Sound",
     subtitle: "Concert-Grade Clarity",
+    image: "/images/landing/service-sound.jpg",
     description:
       "Balanced acoustic coverage for large lawns, banquet halls, and live performers with digital mixing consoles.",
     highlights: [
@@ -88,6 +95,7 @@ const SERVICES: ServiceItem[] = [
     num: "04",
     title: "Stage Lighting & Truss",
     subtitle: "Atmospheric Visuals",
+    image: "/images/landing/hero-dj.jpg",
     description:
       "Clean aluminum trussing, moving heads, LED wash lights, and DMX-synced lighting that elevates every performance.",
     highlights: [
@@ -104,6 +112,7 @@ const SERVICES: ServiceItem[] = [
     num: "05",
     title: "Corporate & Private Galas",
     subtitle: "Polished & Punctual",
+    image: "/images/landing/service-sound.jpg",
     description:
       "Seamless audio-visual support and tasteful background-to-party DJ programming for annual days, launches, and parties.",
     highlights: ["On-Time Setup", "Uniformed Staff", "Clean Cable Rigging"],
@@ -116,6 +125,7 @@ const SERVICES: ServiceItem[] = [
     num: "06",
     title: "Special Effects & Cold Pyro",
     subtitle: "Showstopper Moments",
+    image: "/images/landing/gallery-wedding.jpg",
     description:
       "Synchronized cold sparklers, low-lying fog for first dances, and CO2 jets timed to your biggest celebration cues.",
     highlights: ["Venue-Safe Cold Pyro", "First-Dance Cloud", "Cue-Synced FX"],
@@ -214,7 +224,7 @@ export function LandingPage({
   return (
     <div className="min-h-screen bg-[#faf9ff] text-slate-900 selection:bg-violet-200 selection:text-slate-900 overflow-x-hidden">
       {/* Sticky Glassmorphic Light Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-900/10 bg-white/75 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-slate-900/15 bg-white/65 shadow-xs backdrop-blur-2xl supports-[backdrop-filter]:bg-white/60">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <a href="#top" className="group flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-slate-900 bg-gradient-to-br from-violet-600 to-blue-600 text-white shadow-[3px_3px_0px_0px_#0f172a] transition-transform group-hover:-rotate-6">
@@ -552,51 +562,62 @@ export function LandingPage({
               return (
                 <div
                   key={service.id}
-                  className={`group flex flex-col justify-between rounded-3xl border-2 border-slate-900 bg-white/80 p-6 backdrop-blur-xl shadow-[5px_5px_0px_0px_#0f172a] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 ${service.accentShadow}`}
+                  className={`group flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-slate-900 bg-white/80 backdrop-blur-xl shadow-[5px_5px_0px_0px_#0f172a] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 ${service.accentShadow}`}
                 >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-slate-900 bg-gradient-to-br from-violet-100 to-blue-100 text-slate-900 transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
-                        <Icon className="h-6 w-6 text-violet-700" />
-                      </div>
+                  <div>
+                    {/* Service Photography Header */}
+                    <div className="relative overflow-hidden border-b-2 border-slate-900">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={service.image}
+                        alt={service.title}
+                        className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
                       <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider ${service.tagBg}`}
+                        className={`absolute left-3 top-3 rounded-full border-2 border-slate-900 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider shadow-[2px_2px_0px_0px_#0f172a] ${service.tagBg}`}
                       >
                         #{service.num} &bull; {service.subtitle}
                       </span>
+                      <div className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-xl border-2 border-slate-900 bg-white/90 backdrop-blur-md shadow-[2px_2px_0px_0px_#0f172a] transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
+                        <Icon className="h-5 w-5 text-violet-700" />
+                      </div>
                     </div>
 
-                    <div>
-                      <h3 className="text-xl font-extrabold text-slate-900">
-                        {service.title}
-                      </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                        {service.description}
-                      </p>
-                    </div>
+                    <div className="space-y-4 p-6 pb-0">
+                      <div>
+                        <h3 className="text-xl font-extrabold text-slate-900">
+                          {service.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                          {service.description}
+                        </p>
+                      </div>
 
-                    <ul className="space-y-1.5 border-t border-slate-200/80 pt-3">
-                      {service.highlights.map((item) => (
-                        <li
-                          key={item}
-                          className="flex items-center gap-2 text-xs font-semibold text-slate-700"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-blue-600" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                      <ul className="space-y-1.5 border-t border-slate-200/80 pt-3">
+                        {service.highlights.map((item) => (
+                          <li
+                            key={item}
+                            className="flex items-center gap-2 text-xs font-semibold text-slate-700"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
 
-                  <a
-                    href={serviceWaHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-emerald-500 px-4 py-3 text-sm font-extrabold text-slate-950 shadow-[3px_3px_0px_0px_#0f172a] transition-all hover:bg-emerald-400 hover:shadow-[5px_5px_0px_0px_#0f172a] active:translate-y-0.5"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    WhatsApp for {service.title}
-                  </a>
+                  <div className="p-6">
+                    <a
+                      href={serviceWaHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-emerald-500 px-4 py-3 text-sm font-extrabold text-slate-950 shadow-[3px_3px_0px_0px_#0f172a] transition-all hover:bg-emerald-400 hover:shadow-[5px_5px_0px_0px_#0f172a] active:translate-y-0.5"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      WhatsApp for {service.title}
+                    </a>
+                  </div>
                 </div>
               );
             })}
@@ -764,7 +785,7 @@ export function LandingPage({
       </section>
 
       {/* Footer */}
-      <footer className="border-t-2 border-slate-900 bg-white py-10">
+      <footer className="border-t-2 border-slate-900 bg-white py-10 pb-28 md:pb-10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 text-sm text-slate-600 sm:flex-row sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-slate-900 bg-gradient-to-br from-violet-600 to-blue-600 text-white">
@@ -801,6 +822,56 @@ export function LandingPage({
           </p>
         </div>
       </footer>
+
+      {/* Native Mobile App Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile quick actions"
+        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-slate-900 bg-white/85 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        <div className="grid h-16 grid-cols-5 items-center px-1">
+          <a
+            href="#top"
+            className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold text-slate-700 transition-transform active:scale-95 hover:text-violet-700"
+          >
+            <Home className="h-5 w-5 text-violet-700" />
+            <span>Home</span>
+          </a>
+          <a
+            href="#services"
+            className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold text-slate-700 transition-transform active:scale-95 hover:text-violet-700"
+          >
+            <LayoutGrid className="h-5 w-5" />
+            <span>Services</span>
+          </a>
+          <a
+            href="#gallery"
+            className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold text-slate-700 transition-transform active:scale-95 hover:text-violet-700"
+          >
+            <ImageIcon className="h-5 w-5" />
+            <span>Gallery</span>
+          </a>
+          <a
+            href={
+              cleanPhone
+                ? `tel:${cleanPhone.replace(/\s+/g, "")}`
+                : "#contact"
+            }
+            className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold text-slate-900 transition-transform active:scale-95"
+          >
+            <Phone className="h-5 w-5 text-blue-600" />
+            <span>Call</span>
+          </a>
+          <a
+            href={generalWhatsAppHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-extrabold text-emerald-700 transition-transform active:scale-95"
+          >
+            <MessageCircle className="h-5 w-5 text-emerald-600" />
+            <span>WhatsApp</span>
+          </a>
+        </div>
+      </nav>
     </div>
   );
 }

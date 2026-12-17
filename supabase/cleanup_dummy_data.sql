@@ -25,10 +25,7 @@ DELETE FROM public.booking_assignments;
 DELETE FROM public.bookings;
 DELETE FROM public.employees;
 
--- 2. Remove uploaded test employee photos from Storage
-DELETE FROM storage.objects WHERE bucket_id = 'employee-photos';
-
--- 3. Remove all non-Admin auth users & profiles (keeps Admin account intact)
+-- 2. Remove all non-Admin auth users & profiles (keeps Admin account intact)
 DELETE FROM auth.users
 WHERE id NOT IN (
   SELECT id FROM public.profiles WHERE app_role = 'admin'

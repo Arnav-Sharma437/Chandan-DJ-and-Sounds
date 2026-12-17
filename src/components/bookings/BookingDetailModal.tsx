@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Calendar, Clock, MapPin, Phone, Users, X } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 import type { DbBookingStatus, DbBookingWithAssignments } from "@/types/booking";
 
 interface BookingDetailModalProps {

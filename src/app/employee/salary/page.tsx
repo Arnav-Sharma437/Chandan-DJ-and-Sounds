@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 import type { DbAdvancePayment, DbSalaryPayment } from "@/types/finance";
 
 export default function EmployeeSalaryPage() {

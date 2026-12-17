@@ -6,7 +6,7 @@ import { useEmployeePortal } from "@/components/layout/EmployeeShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 
 export default function EmployeeProfilePage() {
   const { context } = useEmployeePortal();

@@ -20,7 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/Card";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 
 type PersonalReportCategory =
   | "attendance"

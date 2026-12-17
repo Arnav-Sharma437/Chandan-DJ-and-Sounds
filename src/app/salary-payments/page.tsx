@@ -30,7 +30,7 @@ import {
   createFinanceNotification,
   recordSalaryTransactionRpc,
 } from "@/lib/supabase/finance";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 import type {
   DbAdvancePayment,
   DbPaymentMode,

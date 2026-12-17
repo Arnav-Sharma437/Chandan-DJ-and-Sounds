@@ -24,7 +24,7 @@ import {
   CardTitle,
 } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 import type { EmployeeSafeAssignedBooking } from "@/types/booking";
 import type { DbAttendanceRecord } from "@/types/attendance";
 import type { DbAdvancePayment, DbSalaryPayment } from "@/types/finance";

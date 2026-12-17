@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { AlertCircle, Check, X } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 import type { DbAdvancePayment, FinanceEmployeeOption } from "@/types/finance";
 
 interface DirectAdvanceModalProps {

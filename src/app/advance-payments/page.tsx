@@ -27,7 +27,7 @@ import {
 } from "@/components/advances/AdvanceModals";
 import { createClient } from "@/lib/supabase/client";
 import { createFinanceNotification } from "@/lib/supabase/finance";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 import type { DbAdvancePayment, FinanceEmployeeOption } from "@/types/finance";
 
 interface EmployeeAdvanceSummary {

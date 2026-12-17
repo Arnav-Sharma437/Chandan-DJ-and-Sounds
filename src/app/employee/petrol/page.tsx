@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/Card";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { StatCard } from "@/components/ui/StatCard";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 import type { DbPetrolAllowance } from "@/types/operations";
 
 export default function EmployeePetrolPage() {

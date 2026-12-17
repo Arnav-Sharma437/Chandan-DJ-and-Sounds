@@ -25,7 +25,7 @@ import {
   exportReportToExcel,
   exportReportToPdf,
 } from "@/lib/reports/exportReports";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 
 type ReportCategory =
   | "attendance"

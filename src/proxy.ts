@@ -28,12 +28,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const isPublicLanding = pathname === "/";
   const isLoginPage = pathname === "/login";
-
-  if (isPublicLanding) {
-    return supabaseResponse;
-  }
 
   if (!user) {
     if (isLoginPage) {
@@ -92,7 +87,7 @@ export async function proxy(request: NextRequest) {
   const isEmployeeRoute =
     pathname === "/employee" || pathname.startsWith("/employee/");
 
-  if (isLoginPage) {
+  if (isLoginPage || (isAdmin && pathname === "/")) {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = isAdmin ? "/admin" : "/employee";
     dashboardUrl.search = "";

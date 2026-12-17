@@ -25,7 +25,7 @@ import { BookingFormModal } from "@/components/bookings/BookingFormModal";
 import { BookingDetailModal } from "@/components/bookings/BookingDetailModal";
 import { createClient } from "@/lib/supabase/client";
 import { createBookingNotifications } from "@/lib/supabase/bookings";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 import type {
   BookingFormValues,
   DbBookingStatus,

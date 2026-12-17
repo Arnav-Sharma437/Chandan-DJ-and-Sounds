@@ -25,7 +25,7 @@ import {
 } from "@/components/ui";
 import { EmployeeFormModal } from "@/components/employees/EmployeeFormModal";
 import { createClient } from "@/lib/supabase/client";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 import type {
   DbEmployee,
   DbEmployeeWithSignedPhoto,

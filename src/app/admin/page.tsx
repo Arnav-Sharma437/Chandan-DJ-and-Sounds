@@ -25,7 +25,7 @@ import {
   StatCard,
 } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
-import { formatINR } from "@/data/mockData";
+import { formatINR } from "@/lib/format";
 
 interface DashboardState {
   totalEmployees: number;

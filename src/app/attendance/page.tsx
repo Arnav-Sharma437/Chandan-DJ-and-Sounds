@@ -227,13 +227,12 @@ function AttendanceContent() {
       const duplicate = records.some(
         (r) =>
           r.employee_id === values.employee_id &&
-          r.attendance_date === values.attendance_date &&
-          r.duty_slot === values.duty_slot
+          r.attendance_date === values.attendance_date
       );
 
       if (duplicate) {
         throw new Error(
-          `Attendance already exists for this employee on ${values.attendance_date} (${values.duty_slot} Duty). Use Correct instead.`
+          `Attendance already exists for this employee on ${values.attendance_date}. Only one attendance per day is allowed — use Correct instead.`
         );
       }
 

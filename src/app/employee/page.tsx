@@ -93,13 +93,7 @@ function EmployeeDashboardHomeContent() {
           .select("id, status")
           .eq("employee_id", employee.id)
           .eq("status", "Pending"),
-        supabase
-          .from("off_season_tasks")
-          .select("id, title, category, due_date, priority, status")
-          .eq("assigned_employee_id", employee.id)
-          .neq("status", "Completed")
-          .order("due_date", { ascending: true })
-          .limit(5),
+        supabase.rpc("get_all_shared_tasks"),
       ]);
 
       if (cancelled) return;
@@ -110,7 +104,11 @@ function EmployeeDashboardHomeContent() {
       setAdvances((advRes.data ?? []) as DbAdvancePayment[]);
       setLeaveBalance((balRes.data ?? null) as DbMonthlyLeaveBalance | null);
       setPendingLeavesCount((leaveRes.data ?? []).length);
-      setTasks((taskRes.data ?? []) as DbOffSeasonTask[]);
+      setTasks(
+        ((taskRes.data ?? []) as DbOffSeasonTask[])
+          .filter((t) => t.status !== "Completed")
+          .slice(0, 5)
+      );
       setLoading(false);
     };
 
@@ -214,6 +212,13 @@ function EmployeeDashboardHomeContent() {
                 Apply Leave
               </Button>
             </Link>
+            {!employee.photo_url && (
+              <Link href="/employee/profile">
+                <Button variant="secondary" size="sm">
+                  Upload Photo
+                </Button>
+              </Link>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -337,10 +342,10 @@ function EmployeeDashboardHomeContent() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <ClipboardCheck className="h-4 w-4 text-brand-light" />
-                Assigned Off-Season Tasks
+                Team Tasks
               </CardTitle>
               <CardDescription>
-                Active tasks assigned to you by Admin
+                Active tasks across the team
               </CardDescription>
             </div>
             <Link href="/employee/tasks">

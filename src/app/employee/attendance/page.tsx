@@ -146,11 +146,11 @@ function EmployeeAttendanceContent() {
       return;
     }
 
-    const duplicate = records.some(
-      (r) => r.attendance_date === today && r.duty_slot === dutySlot
-    );
-    if (duplicate) {
-      setError(`You already checked in for ${today} (${dutySlot}).`);
+    const alreadyMarkedToday = records.some((r) => r.attendance_date === today);
+    if (alreadyMarkedToday) {
+      setError(
+        `Attendance already marked for ${today}. Only one attendance per day is allowed.`
+      );
       return;
     }
 
@@ -233,6 +233,7 @@ function EmployeeAttendanceContent() {
     0
   );
 
+  const alreadyMarkedToday = records.some((r) => r.attendance_date === today);
   const openCheckIns = records.filter(
     (r) =>
       r.attendance_date === today &&
@@ -453,15 +454,21 @@ function EmployeeAttendanceContent() {
             Today&apos;s Attendance Check-In ({today})
           </CardTitle>
           <CardDescription>
-            Server timestamp and browser GPS location are captured automatically
-            when you submit.
+            Only today&apos;s attendance can be marked (one entry per day). Server
+            timestamp and browser GPS location are captured automatically.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form
-            onSubmit={handleCheckIn}
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-          >
+          {alreadyMarkedToday ? (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-800">
+              Today&apos;s attendance ({today}) is already marked. You cannot mark
+              attendance twice on the same day, or mark past/future dates.
+            </div>
+          ) : (
+            <form
+              onSubmit={handleCheckIn}
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            >
             <div>
               <label className="mb-1 block text-xs font-medium text-muted-foreground">
                 Duty Slot
@@ -566,6 +573,7 @@ function EmployeeAttendanceContent() {
               </Button>
             </div>
           </form>
+          )}
         </CardContent>
       </Card>
 

@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   CheckCircle2,
+  Eye,
   KeyRound,
   MapPin,
   Pencil,
@@ -246,14 +248,22 @@ export default function EmployeesPage() {
     const supabase = createClient();
     const isSalary = values.employee_type === "Salary";
 
+    const generatedCode =
+      values.employee_code.trim() ||
+      `EMP-${Date.now().toString(36).toUpperCase()}`;
+
     const payload = {
-      employee_code: values.employee_code.trim(),
+      employee_code: generatedCode,
       full_name: values.full_name.trim(),
       phone: values.phone.trim(),
       address: values.address.trim(),
       employee_type: values.employee_type,
       monthly_salary: isSalary ? Number(values.monthly_salary) : null,
       daily_wage: !isSalary ? Number(values.daily_wage) : null,
+      non_operational_daily_wage:
+        !isSalary && values.non_operational_daily_wage.trim() !== ""
+          ? Number(values.non_operational_daily_wage)
+          : null,
       joining_date: values.joining_date,
       status: values.status,
     };
@@ -414,9 +424,14 @@ export default function EmployeesPage() {
               </div>
             )}
             <div>
-              <p className="font-semibold text-foreground">{emp.full_name}</p>
-              <p className="font-mono text-xs text-muted-foreground">
-                {emp.employee_code}
+              <Link
+                href={`/employees/${emp.id}`}
+                className="font-semibold text-foreground hover:text-brand hover:underline"
+              >
+                {emp.full_name}
+              </Link>
+              <p className="text-xs text-muted-foreground">
+                {emp.employee_type}
               </p>
             </div>
           </div>
@@ -453,11 +468,20 @@ export default function EmployeesPage() {
       header: "Pay Rate",
       align: "right",
       render: (emp) => (
-        <span className="font-semibold text-foreground">
-          {emp.employee_type === "Salary"
-            ? `${formatINR(emp.monthly_salary ?? 0)} / mo`
-            : `${formatINR(emp.daily_wage ?? 0)} / day`}
-        </span>
+        <div className="text-right">
+          <span className="font-semibold text-foreground">
+            {emp.employee_type === "Salary"
+              ? `${formatINR(emp.monthly_salary ?? 0)} / mo`
+              : `${formatINR(emp.daily_wage ?? 0)} / day`}
+          </span>
+          {emp.employee_type === "Daily Wages" &&
+            emp.non_operational_daily_wage !== null &&
+            emp.non_operational_daily_wage !== undefined && (
+              <p className="text-[11px] text-muted-foreground">
+                Non-Op: {formatINR(emp.non_operational_daily_wage)} / day
+              </p>
+            )}
+        </div>
       ),
     },
     {
@@ -505,6 +529,12 @@ export default function EmployeesPage() {
       align: "right",
       render: (emp) => (
         <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+          <Link href={`/employees/${emp.id}`}>
+            <Button variant="secondary" size="sm">
+              <Eye className="h-3.5 w-3.5" />
+              Profile
+            </Button>
+          </Link>
           <Button
             variant="secondary"
             size="sm"

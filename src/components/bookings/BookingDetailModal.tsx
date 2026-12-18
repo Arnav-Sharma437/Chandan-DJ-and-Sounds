@@ -38,7 +38,6 @@ export function BookingDetailModal({
         <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="purple">{booking.booking_code}</Badge>
               <Badge
                 variant={
                   booking.status === "Confirmed" ||
@@ -110,6 +109,17 @@ export function BookingDetailModal({
             </div>
           </div>
 
+          {booking.items_to_carry && (
+            <div className="rounded-xl border border-violet-500/25 bg-violet-500/5 p-3.5 text-xs text-foreground">
+              <p className="mb-1 font-semibold text-violet-700">
+                Custom Requirements / Items to Carry
+              </p>
+              <p className="whitespace-pre-wrap text-muted-foreground">
+                {booking.items_to_carry}
+              </p>
+            </div>
+          )}
+
           {booking.notes && (
             <div className="rounded-xl border border-border bg-surface-elevated/40 p-3.5 text-xs text-muted-foreground">
               <span className="font-semibold text-foreground">Notes: </span>
@@ -146,9 +156,6 @@ export function BookingDetailModal({
                     <div>
                       <p className="font-semibold text-foreground">
                         {a.employee?.full_name ?? "Unknown"}
-                      </p>
-                      <p className="font-mono text-[11px] text-muted-foreground">
-                        {a.employee?.employee_code ?? "—"}
                       </p>
                     </div>
                     <span className="text-[11px] text-muted-foreground">

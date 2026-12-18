@@ -115,5 +115,7 @@ export function getEmployeeNotificationRoute(type: DbNotificationType): string {
       return "/employee/rules";
     case "task_assignment":
       return "/employee/tasks";
+    case "expense_decision":
+      return "/employee/expenses";
   }
 }

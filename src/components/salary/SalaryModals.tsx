@@ -17,6 +17,19 @@ interface SalaryFormModalProps {
   initialRecord?: DbSalaryPayment | null;
   employees: FinanceEmployeeOption[];
   outstandingAdvanceByEmployee?: Record<string, number>;
+  autoComputeFor?: (
+    employeeId: string,
+    monthStr: string
+  ) => {
+    workingDays: number;
+    dailyEarningsTotal: number;
+    nightDutyPayment: number;
+    petrolAllowance: number;
+    approvedExpensesTotal: number;
+    fineDeduction: number;
+    advanceDeduction: number;
+    suggestedFinalSalary: number;
+  };
   onClose: () => void;
   onSubmit: (values: {
     employee_id: string;
@@ -24,8 +37,10 @@ interface SalaryFormModalProps {
     employee_type_snapshot: "Salary" | "Daily Wages";
     base_rate_snapshot: number;
     working_days: number;
+    daily_earnings_total: number;
     night_duty_payment: number;
     petrol_allowance: number;
+    approved_expenses_total: number;
     advance_deduction: number;
     fine_deduction: number;
     final_salary: number;
@@ -40,6 +55,7 @@ export function SalaryFormModal({
   initialRecord,
   employees,
   outstandingAdvanceByEmployee = {},
+  autoComputeFor,
   onClose,
   onSubmit,
 }: SalaryFormModalProps) {
@@ -56,31 +72,56 @@ export function SalaryFormModal({
       ? initialRecord.salary_month.slice(0, 7)
       : defaultMonth
   );
+  const initialComputed =
+    mode === "create" && firstActive?.id && autoComputeFor
+      ? autoComputeFor(firstActive.id, defaultMonth)
+      : null;
+
   const [workingDays, setWorkingDays] = useState(
-    mode === "edit" && initialRecord ? String(initialRecord.working_days) : "0"
+    mode === "edit" && initialRecord
+      ? String(initialRecord.working_days)
+      : String(initialComputed?.workingDays ?? 0)
+  );
+  const [dailyEarningsTotal, setDailyEarningsTotal] = useState(
+    mode === "edit" && initialRecord
+      ? String(initialRecord.daily_earnings_total ?? 0)
+      : String(initialComputed?.dailyEarningsTotal ?? 0)
   );
   const [nightDutyPayment, setNightDutyPayment] = useState(
     mode === "edit" && initialRecord
       ? String(initialRecord.night_duty_payment)
-      : "0"
+      : String(initialComputed?.nightDutyPayment ?? 0)
   );
   const [petrolAllowance, setPetrolAllowance] = useState(
     mode === "edit" && initialRecord
       ? String(initialRecord.petrol_allowance)
-      : "0"
+      : String(initialComputed?.petrolAllowance ?? 0)
+  );
+  const [approvedExpensesTotal, setApprovedExpensesTotal] = useState(
+    mode === "edit" && initialRecord
+      ? String(initialRecord.approved_expenses_total ?? 0)
+      : String(initialComputed?.approvedExpensesTotal ?? 0)
   );
   const [advanceDeduction, setAdvanceDeduction] = useState(
     mode === "edit" && initialRecord
       ? String(initialRecord.advance_deduction)
-      : String(outstandingAdvanceByEmployee[firstActive?.id ?? ""] ?? 0)
+      : String(
+          initialComputed?.advanceDeduction ??
+            outstandingAdvanceByEmployee[firstActive?.id ?? ""] ??
+            0
+        )
   );
   const [fineDeduction, setFineDeduction] = useState(
     mode === "edit" && initialRecord
       ? String(initialRecord.fine_deduction)
-      : "0"
+      : String(initialComputed?.fineDeduction ?? 0)
   );
   const [finalSalary, setFinalSalary] = useState(
-    mode === "edit" && initialRecord ? String(initialRecord.final_salary) : ""
+    mode === "edit" && initialRecord
+      ? String(initialRecord.final_salary)
+      : initialComputed
+        ? String(initialComputed.suggestedFinalSalary)
+        : ""
   );
   const [remarks, setRemarks] = useState(
     mode === "edit" && initialRecord ? initialRecord.remarks ?? "" : ""
@@ -144,8 +185,13 @@ export function SalaryFormModal({
         employee_type_snapshot: snapshotType,
         base_rate_snapshot: snapshotRate,
         working_days: Math.max(0, Number(workingDays) || 0),
+        daily_earnings_total: Math.max(0, Number(dailyEarningsTotal) || 0),
         night_duty_payment: Math.max(0, Number(nightDutyPayment) || 0),
         petrol_allowance: Math.max(0, Number(petrolAllowance) || 0),
+        approved_expenses_total: Math.max(
+          0,
+          Number(approvedExpensesTotal) || 0
+        ),
         advance_deduction: Math.max(0, Number(advanceDeduction) || 0),
         fine_deduction: Math.max(0, Number(fineDeduction) || 0),
         final_salary: parsedFinal,
@@ -205,9 +251,21 @@ export function SalaryFormModal({
                   const nextId = e.target.value;
                   setEmployeeId(nextId);
                   if (mode === "create") {
-                    setAdvanceDeduction(
-                      String(outstandingAdvanceByEmployee[nextId] ?? 0)
-                    );
+                    if (autoComputeFor) {
+                      const c = autoComputeFor(nextId, salaryMonth);
+                      setWorkingDays(String(c.workingDays));
+                      setDailyEarningsTotal(String(c.dailyEarningsTotal));
+                      setNightDutyPayment(String(c.nightDutyPayment));
+                      setPetrolAllowance(String(c.petrolAllowance));
+                      setApprovedExpensesTotal(String(c.approvedExpensesTotal));
+                      setFineDeduction(String(c.fineDeduction));
+                      setAdvanceDeduction(String(c.advanceDeduction));
+                      setFinalSalary(String(c.suggestedFinalSalary));
+                    } else {
+                      setAdvanceDeduction(
+                        String(outstandingAdvanceByEmployee[nextId] ?? 0)
+                      );
+                    }
                   }
                 }}
                 className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground disabled:opacity-60 focus:border-brand focus:outline-none"
@@ -217,7 +275,7 @@ export function SalaryFormModal({
                 </option>
                 {employees.map((emp) => (
                   <option key={emp.id} value={emp.id}>
-                    {emp.full_name} ({emp.employee_code})
+                    {emp.full_name}
                   </option>
                 ))}
               </select>
@@ -232,7 +290,21 @@ export function SalaryFormModal({
                 required
                 disabled={mode === "edit"}
                 value={salaryMonth}
-                onChange={(e) => setSalaryMonth(e.target.value)}
+                onChange={(e) => {
+                  const nextM = e.target.value;
+                  setSalaryMonth(nextM);
+                  if (mode === "create" && autoComputeFor && employeeId) {
+                    const c = autoComputeFor(employeeId, nextM);
+                    setWorkingDays(String(c.workingDays));
+                    setDailyEarningsTotal(String(c.dailyEarningsTotal));
+                    setNightDutyPayment(String(c.nightDutyPayment));
+                    setPetrolAllowance(String(c.petrolAllowance));
+                    setApprovedExpensesTotal(String(c.approvedExpensesTotal));
+                    setFineDeduction(String(c.fineDeduction));
+                    setAdvanceDeduction(String(c.advanceDeduction));
+                    setFinalSalary(String(c.suggestedFinalSalary));
+                  }
+                }}
                 className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground disabled:opacity-60 focus:border-brand focus:outline-none"
               />
             </div>
@@ -288,6 +360,36 @@ export function SalaryFormModal({
                 step="0.01"
                 value={petrolAllowance}
                 onChange={(e) => setPetrolAllowance(e.target.value)}
+                className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground focus:border-brand focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">
+                Daily Wage Earnings (₹)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={dailyEarningsTotal}
+                onChange={(e) => setDailyEarningsTotal(e.target.value)}
+                className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground focus:border-brand focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">
+                Approved Expenses (₹)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={approvedExpensesTotal}
+                onChange={(e) => setApprovedExpensesTotal(e.target.value)}
                 className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground focus:border-brand focus:outline-none"
               />
             </div>

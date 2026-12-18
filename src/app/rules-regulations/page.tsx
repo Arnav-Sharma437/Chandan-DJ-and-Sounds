@@ -835,7 +835,7 @@ export default function RulesRegulationsPage() {
                   </option>
                   {employees.map((e) => (
                     <option key={e.id} value={e.id}>
-                      {e.full_name} ({e.employee_code})
+                      {e.full_name}
                     </option>
                   ))}
                 </select>

@@ -48,6 +48,7 @@ function getInitialValues(
       amount: String(booking.amount),
       required_crew: String(booking.required_crew),
       status: booking.status,
+      items_to_carry: booking.items_to_carry ?? "",
       notes: booking.notes ?? "",
     };
   }
@@ -65,6 +66,7 @@ function getInitialValues(
     amount: "",
     required_crew: "4",
     status: "Crew Pending",
+    items_to_carry: "",
     notes: "",
   };
 }
@@ -88,10 +90,6 @@ export function BookingFormModal({
     e.preventDefault();
     setFormError(null);
 
-    if (!values.booking_code.trim()) {
-      setFormError("Booking code is required (e.g. BK-101).");
-      return;
-    }
     if (!values.event_title.trim()) {
       setFormError("Event / booking name is required.");
       return;
@@ -154,8 +152,8 @@ export function BookingFormModal({
             </h2>
             <p className="text-xs text-muted-foreground">
               {mode === "create"
-                ? "Add a new event booking to public.bookings."
-                : `Updating ${initialBooking?.booking_code ?? ""}`}
+                ? "Add a new event booking."
+                : `Updating ${initialBooking?.event_title ?? ""}`}
             </p>
           </div>
           <button
@@ -177,26 +175,9 @@ export function BookingFormModal({
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                Booking Code *
-              </label>
-              <input
-                type="text"
-                required
-                value={values.booking_code}
-                onChange={(e) =>
-                  setValues((v) => ({ ...v, booking_code: e.target.value }))
-                }
-                placeholder="BK-101"
-                className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
-              />
-            </div>
-
-            <div className="space-y-1.5 sm:col-span-2">
-              <label className="text-xs font-medium text-muted-foreground">
-                Event / Booking Name *
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              Event / Booking Name *
               </label>
               <input
                 type="text"
@@ -209,6 +190,20 @@ export function BookingFormModal({
                 className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
               />
             </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              Custom Requirements / Items to Carry (Visible to Assigned Employees)
+            </label>
+            <textarea
+              rows={3}
+              value={values.items_to_carry}
+              onChange={(e) =>
+                setValues((v) => ({ ...v, items_to_carry: e.target.value }))
+              }
+              placeholder="e.g., 4 JBL Tops, 2 Dual Bass, 12x12 Truss, 2 Cordless Mics, Generator..."
+              className="w-full rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -308,6 +303,21 @@ export function BookingFormModal({
             </div>
           </div>
 
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              Custom Requirements / Items to Carry (Visible to Assigned Employees)
+            </label>
+            <textarea
+              rows={3}
+              value={values.items_to_carry}
+              onChange={(e) =>
+                setValues((v) => ({ ...v, items_to_carry: e.target.value }))
+              }
+              placeholder="e.g., 4 JBL Tops, 2 Dual Bass, 12x12 Truss, 2 Cordless Mics, Generator..."
+              className="w-full rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+            />
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">
@@ -361,6 +371,21 @@ export function BookingFormModal({
                 />
               </div>
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              Custom Requirements / Items to Carry (Visible to Assigned Employees)
+            </label>
+            <textarea
+              rows={3}
+              value={values.items_to_carry}
+              onChange={(e) =>
+                setValues((v) => ({ ...v, items_to_carry: e.target.value }))
+              }
+              placeholder="e.g., 4 JBL Tops, 2 Dual Bass, 12x12 Truss, 2 Cordless Mics, Generator..."
+              className="w-full rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

@@ -36,6 +36,11 @@ function getInitialValues(
         employee.monthly_salary !== null ? String(employee.monthly_salary) : "",
       daily_wage:
         employee.daily_wage !== null ? String(employee.daily_wage) : "",
+      non_operational_daily_wage:
+        employee.non_operational_daily_wage !== null &&
+        employee.non_operational_daily_wage !== undefined
+          ? String(employee.non_operational_daily_wage)
+          : "",
       joining_date: employee.joining_date,
       status: employee.status,
       login_pin: "",
@@ -50,6 +55,7 @@ function getInitialValues(
     employee_type: "Salary",
     monthly_salary: "",
     daily_wage: "",
+    non_operational_daily_wage: "",
     joining_date: new Date().toISOString().slice(0, 10),
     status: "Active",
     login_pin: "",
@@ -99,10 +105,6 @@ export function EmployeeFormModal({
     e.preventDefault();
     setFormError(null);
 
-    if (!values.employee_code.trim()) {
-      setFormError("Employee code is required.");
-      return;
-    }
     if (!values.full_name.trim()) {
       setFormError("Full name is required.");
       return;
@@ -133,8 +135,15 @@ export function EmployeeFormModal({
     } else {
       const wage = Number(values.daily_wage);
       if (values.daily_wage.trim() === "" || Number.isNaN(wage) || wage < 0) {
-        setFormError("Enter a valid non-negative daily wage.");
+        setFormError("Enter a valid non-negative operational daily wage.");
         return;
+      }
+      if (values.non_operational_daily_wage.trim() !== "") {
+        const nonOp = Number(values.non_operational_daily_wage);
+        if (Number.isNaN(nonOp) || nonOp < 0) {
+          setFormError("Enter a valid non-negative non-operational daily wage.");
+          return;
+        }
       }
     }
 
@@ -160,7 +169,7 @@ export function EmployeeFormModal({
             <p className="text-xs text-muted-foreground">
               {mode === "create"
                 ? "Create a new employee profile in Supabase."
-                : `Updating ${initialEmployee?.employee_code ?? ""}`}
+                : `Updating ${initialEmployee?.full_name ?? "employee"}`}
             </p>
           </div>
           <button
@@ -182,38 +191,20 @@ export function EmployeeFormModal({
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                Employee Code *
-              </label>
-              <input
-                type="text"
-                required
-                value={values.employee_code}
-                onChange={(e) =>
-                  setValues((v) => ({ ...v, employee_code: e.target.value }))
-                }
-                placeholder="CDS-001"
-                className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                Full Name *
-              </label>
-              <input
-                type="text"
-                required
-                value={values.full_name}
-                onChange={(e) =>
-                  setValues((v) => ({ ...v, full_name: e.target.value }))
-                }
-                placeholder="Rohan Verma"
-                className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
-              />
-            </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              Full Name *
+            </label>
+            <input
+              type="text"
+              required
+              value={values.full_name}
+              onChange={(e) =>
+                setValues((v) => ({ ...v, full_name: e.target.value }))
+              }
+              placeholder="Rohan Verma"
+              className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -304,23 +295,44 @@ export function EmployeeFormModal({
                 />
               </div>
             ) : (
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">
-                  Daily Wage (₹) *
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  required
-                  value={values.daily_wage}
-                  onChange={(e) =>
-                    setValues((v) => ({ ...v, daily_wage: e.target.value }))
-                  }
-                  placeholder="700"
-                  className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
-                />
-              </div>
+              <>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Operational Daily Wage (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    value={values.daily_wage}
+                    onChange={(e) =>
+                      setValues((v) => ({ ...v, daily_wage: e.target.value }))
+                    }
+                    placeholder="700"
+                    className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Non-Operational Daily Wage (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={values.non_operational_daily_wage}
+                    onChange={(e) =>
+                      setValues((v) => ({
+                        ...v,
+                        non_operational_daily_wage: e.target.value,
+                      }))
+                    }
+                    placeholder="400"
+                    className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                  />
+                </div>
+              </>
             )}
 
             <div className="space-y-1.5">

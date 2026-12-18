@@ -54,5 +54,7 @@ export function getNotificationRoute(type: DbNotificationType): string {
       return "/rules-regulations";
     case "task_assignment":
       return "/off-season-tasks";
+    case "expense_decision":
+      return "/expenses";
   }
 }

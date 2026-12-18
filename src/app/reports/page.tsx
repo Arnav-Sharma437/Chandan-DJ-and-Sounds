@@ -307,7 +307,7 @@ function ReportsContent() {
   const empMap = useMemo(() => {
     const m = new Map<string, string>();
     for (const e of employees) {
-      m.set(e.id, `${e.full_name} (${e.employee_code})`);
+      m.set(e.id, e.full_name);
     }
     return m;
   }, [employees]);
@@ -374,7 +374,7 @@ function ReportsContent() {
           return {
             id: emp.id,
             cells: [
-              `${emp.full_name} (${emp.employee_code})`,
+              emp.full_name,
               present,
               half,
               absent,
@@ -558,7 +558,6 @@ function ReportsContent() {
           .reduce((s, b) => s + Number(b.amount), 0);
         return {
           headers: [
-            "Code",
             "Event",
             "Client",
             "Date",
@@ -569,7 +568,6 @@ function ReportsContent() {
           rows: list.map((b) => ({
             id: b.id,
             cells: [
-              b.booking_code,
               b.event_title,
               b.client_name,
               b.event_date,
@@ -793,7 +791,7 @@ function ReportsContent() {
             <option value="ALL">All Employees</option>
             {employees.map((e) => (
               <option key={e.id} value={e.id}>
-                {e.full_name} ({e.employee_code})
+                {e.full_name}
               </option>
             ))}
           </select>

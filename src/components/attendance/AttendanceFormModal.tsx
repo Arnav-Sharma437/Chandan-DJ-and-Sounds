@@ -10,6 +10,7 @@ import type {
   DbAttendanceRecord,
   DbAttendanceStatus,
   DbDutySlot,
+  DbWorkMode,
 } from "@/types/attendance";
 
 interface AttendanceFormModalProps {
@@ -44,6 +45,8 @@ function getInitialValues(
       attendance_date: initialRecord.attendance_date,
       duty_slot: initialRecord.duty_slot,
       status: initialRecord.status,
+      work_mode: initialRecord.work_mode ?? "Operational",
+      bike_brought: Boolean(initialRecord.bike_brought),
       check_in_time: toTimeInputValue(initialRecord.check_in_time),
       check_out_time: toTimeInputValue(initialRecord.check_out_time),
       booking_id: initialRecord.booking_id ?? "",
@@ -57,6 +60,8 @@ function getInitialValues(
     attendance_date: defaultDate,
     duty_slot: "Day",
     status: "Present",
+    work_mode: "Operational",
+    bike_brought: false,
     check_in_time: "",
     check_out_time: "",
     booking_id: "",
@@ -161,7 +166,7 @@ export function AttendanceFormModal({
               </option>
               {activeEmployees.map((emp) => (
                 <option key={emp.id} value={emp.id}>
-                  {emp.full_name} ({emp.employee_code})
+                  {emp.full_name}
                 </option>
               ))}
             </select>
@@ -201,6 +206,7 @@ export function AttendanceFormModal({
               >
                 <option value="Day">Day Duty</option>
                 <option value="Night">Night Duty</option>
+                <option value="Day + Night">Day + Night</option>
               </select>
             </div>
 
@@ -222,6 +228,44 @@ export function AttendanceFormModal({
                 <option value="Absent">Absent</option>
                 <option value="Half Day">Half Day</option>
               </select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">
+                Work Mode (Daily Wages)
+              </label>
+              <select
+                value={values.work_mode}
+                onChange={(e) =>
+                  setValues((v) => ({
+                    ...v,
+                    work_mode: e.target.value as DbWorkMode,
+                  }))
+                }
+                className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+              >
+                <option value="Operational">Operational (Full Wage)</option>
+                <option value="Non-Operational">Non-Operational (Admin Rate)</option>
+              </select>
+            </div>
+
+            <div className="flex items-end pb-1">
+              <label className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-surface-elevated px-3 py-2.5 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={values.bike_brought}
+                  onChange={(e) =>
+                    setValues((v) => ({
+                      ...v,
+                      bike_brought: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-border text-brand focus:ring-brand"
+                />
+                <span>Bike Brought Today</span>
+              </label>
             </div>
           </div>
 
@@ -269,7 +313,7 @@ export function AttendanceFormModal({
               <option value="">None (Godown / General Duty)</option>
               {bookings.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.booking_code} — {b.event_title} ({b.event_date})
+                  {b.event_title} ({b.event_date})
                 </option>
               ))}
             </select>

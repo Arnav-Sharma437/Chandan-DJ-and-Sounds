@@ -34,7 +34,6 @@ interface DashboardState {
   absentToday: number;
   upcomingBookings: Array<{
     id: string;
-    booking_code: string;
     event_title: string;
     venue: string;
     event_date: string;
@@ -59,13 +58,6 @@ interface DashboardState {
     employee: { full_name: string } | null;
   }>;
   pendingSalaryTotal: number;
-  recentNotifications: Array<{
-    id: string;
-    title: string;
-    message: string;
-    type: string;
-    created_at: string;
-  }>;
   weeklyOverview: Array<{
     day: string;
     present: number;
@@ -86,7 +78,7 @@ function DashboardContent() {
     sevenDaysAgo.setDate(now.getDate() - 6);
     const weekStartStr = sevenDaysAgo.toISOString().slice(0, 10);
 
-    const [empRes, attRes, bkRes, lvRes, salRes, notRes] = await Promise.all([
+    const [empRes, attRes, bkRes, lvRes, salRes] = await Promise.all([
       supabase.from("employees").select("id, status"),
       supabase
         .from("attendance_records")
@@ -96,7 +88,7 @@ function DashboardContent() {
       supabase
         .from("bookings")
         .select(
-          "id, booking_code, event_title, venue, event_date, start_time, end_time, required_crew, status, booking_assignments(id)"
+          "id, event_title, venue, event_date, start_time, end_time, required_crew, status, booking_assignments(id)"
         )
         .in("status", ["Confirmed", "Crew Pending", "In Progress"])
         .order("event_date", { ascending: true })
@@ -117,11 +109,6 @@ function DashboardContent() {
         .in("status", ["Pending", "Partial"])
         .order("salary_month", { ascending: false })
         .limit(5),
-      supabase
-        .from("notifications")
-        .select("id, title, message, type, created_at")
-        .order("created_at", { ascending: false })
-        .limit(4),
     ]);
 
     const firstErr =
@@ -129,8 +116,7 @@ function DashboardContent() {
       attRes.error ||
       bkRes.error ||
       lvRes.error ||
-      salRes.error ||
-      notRes.error;
+      salRes.error;
     if (firstErr) throw new Error(firstErr.message);
 
     const emps = empRes.data ?? [];
@@ -166,7 +152,6 @@ function DashboardContent() {
       pendingLeaves: (lvRes.data ?? []) as unknown as DashboardState["pendingLeaves"],
       pendingSalaries,
       pendingSalaryTotal,
-      recentNotifications: notRes.data ?? [],
       weeklyOverview,
     };
   }, []);
@@ -297,8 +282,8 @@ function DashboardContent() {
             />
           </section>
 
-          <section className="grid gap-6 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
+          <section>
+            <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-2">
                 <div>
                   <CardTitle>Attendance Overview</CardTitle>
@@ -343,41 +328,6 @@ function DashboardContent() {
                 </div>
               </CardContent>
             </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <div>
-                  <CardTitle>Recent Activities</CardTitle>
-                  <CardDescription>Latest system alerts</CardDescription>
-                </div>
-                <Link href="/notifications">
-                  <Button variant="ghost" size="sm">
-                    All
-                  </Button>
-                </Link>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {data.recentNotifications.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    No recent notifications yet.
-                  </p>
-                ) : (
-                  data.recentNotifications.map((act) => (
-                    <div
-                      key={act.id}
-                      className="rounded-lg border border-border/70 bg-surface-elevated/50 p-3 text-xs"
-                    >
-                      <p className="font-semibold text-foreground">
-                        {act.title}
-                      </p>
-                      <p className="mt-0.5 text-muted-foreground">
-                        {act.message}
-                      </p>
-                    </div>
-                  ))
-                )}
-              </CardContent>
-            </Card>
           </section>
 
           <section className="grid gap-6 lg:grid-cols-2">
@@ -406,7 +356,7 @@ function DashboardContent() {
                     >
                       <div className="min-w-0 space-y-1">
                         <p className="truncate text-sm font-semibold text-foreground">
-                          {b.booking_code} · {b.event_title}
+                          {b.event_title}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {b.venue} · {b.event_date}

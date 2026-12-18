@@ -260,14 +260,9 @@ function OffSeasonTasksContent() {
       key: "employee",
       header: "Assigned To",
       render: (t) => (
-        <div>
-          <p className="text-sm font-medium text-foreground">
-            {t.employee?.full_name ?? "Unassigned"}
-          </p>
-          <p className="font-mono text-xs text-muted-foreground">
-            {t.employee?.employee_code ?? "—"}
-          </p>
-        </div>
+        <p className="text-sm font-medium text-foreground">
+          {t.employee?.full_name ?? "Unassigned"}
+        </p>
       ),
     },
     {

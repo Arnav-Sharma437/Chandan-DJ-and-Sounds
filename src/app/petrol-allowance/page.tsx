@@ -240,14 +240,9 @@ function PetrolAllowanceContent() {
       key: "employee",
       header: "Staff Member",
       render: (r) => (
-        <div>
-          <p className="font-semibold text-foreground">
-            {r.employee?.full_name ?? "Unknown"}
-          </p>
-          <p className="font-mono text-xs text-muted-foreground">
-            {r.employee?.employee_code ?? "—"}
-          </p>
-        </div>
+        <p className="font-semibold text-foreground">
+          {r.employee?.full_name ?? "Unknown"}
+        </p>
       ),
     },
     {
@@ -527,7 +522,7 @@ function PetrolAllowanceContent() {
                     .filter((e) => e.status === "Active")
                     .map((e) => (
                       <option key={e.id} value={e.id}>
-                        {e.full_name} ({e.employee_code})
+                        {e.full_name}
                       </option>
                     ))}
                 </select>

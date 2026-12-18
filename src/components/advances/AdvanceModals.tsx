@@ -122,7 +122,7 @@ export function DirectAdvanceModal({
               </option>
               {activeEmployees.map((emp) => (
                 <option key={emp.id} value={emp.id}>
-                  {emp.full_name} ({emp.employee_code})
+                  {emp.full_name}
                 </option>
               ))}
             </select>
@@ -273,7 +273,7 @@ export function ReviewAdvanceModal({
               Review Advance Request
             </h2>
             <p className="text-xs text-muted-foreground">
-              {advance.employee?.full_name} ({advance.employee?.employee_code})
+              {advance.employee?.full_name}
             </p>
           </div>
           <button
@@ -454,7 +454,7 @@ export function RecoveryModal({
               Advance Recovery &amp; History
             </h2>
             <p className="text-xs text-muted-foreground">
-              {advance.employee?.full_name} ({advance.employee?.employee_code})
+              {advance.employee?.full_name}
             </p>
           </div>
           <button

@@ -1,11 +1,15 @@
-export type DbDutySlot = "Day" | "Night";
+export type DbDutySlot = "Day" | "Night" | "Day + Night";
 export type DbAttendanceStatus = "Present" | "Absent" | "Half Day";
+export type DbWorkMode = "Operational" | "Non-Operational";
 
 export interface AttendanceEmployeeOption {
   id: string;
   employee_code: string;
   full_name: string;
   status: "Active" | "Inactive";
+  employee_type?: "Salary" | "Daily Wages";
+  daily_wage?: number | null;
+  non_operational_daily_wage?: number | null;
 }
 
 export interface AttendanceBookingOption {
@@ -22,8 +26,17 @@ export interface DbAttendanceRecord {
   attendance_date: string;
   duty_slot: DbDutySlot;
   status: DbAttendanceStatus;
+  work_mode: DbWorkMode;
+  daily_earning: number;
+  bike_brought: boolean;
   check_in_time: string | null;
   check_out_time: string | null;
+  check_in_lat: number | null;
+  check_in_lng: number | null;
+  check_in_location_status: string | null;
+  check_out_lat: number | null;
+  check_out_lng: number | null;
+  check_out_location_status: string | null;
   booking_id: string | null;
   marked_by: string;
   corrected_by: string | null;
@@ -49,6 +62,8 @@ export interface AttendanceFormValues {
   attendance_date: string;
   duty_slot: DbDutySlot;
   status: DbAttendanceStatus;
+  work_mode: DbWorkMode;
+  bike_brought: boolean;
   check_in_time: string;
   check_out_time: string;
   booking_id: string;

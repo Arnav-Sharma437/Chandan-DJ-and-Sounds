@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { IndianRupee, Shield } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useEmployeePortal } from "@/components/layout/EmployeeShell";
+import { calculateCentralizedSalary } from "@/lib/salary/calculateSalary";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import {
@@ -23,13 +24,19 @@ export default function EmployeeSalaryPage() {
 
   const [salaries, setSalaries] = useState<DbSalaryPayment[]>([]);
   const [remainingAdvance, setRemainingAdvance] = useState(0);
+  const [liveEstimate, setLiveEstimate] = useState<ReturnType<
+    typeof calculateCentralizedSalary
+  > | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const currentMonth = useMemo(() => new Date().toISOString().slice(0, 7), []);
 
   useEffect(() => {
     if (!employee) return;
     let cancelled = false;
     const supabase = createClient();
+    const monthStart = `${currentMonth}-01`;
 
     Promise.all([
       supabase
@@ -42,7 +49,28 @@ export default function EmployeeSalaryPage() {
         .select("approved_amount, requested_amount, recovered_amount, status")
         .eq("employee_id", employee.id)
         .in("status", ["Approved", "Partially Recovered"]),
-    ]).then(([salRes, advRes]) => {
+      supabase
+        .from("attendance_records")
+        .select("status, duty_slot, work_mode, daily_earning, bike_brought")
+        .eq("employee_id", employee.id)
+        .gte("attendance_date", monthStart),
+      supabase
+        .from("petrol_allowances")
+        .select("amount, brought_bike, is_qualifying_day")
+        .eq("employee_id", employee.id)
+        .gte("allowance_date", monthStart),
+      supabase
+        .from("uniform_fines")
+        .select("amount, status")
+        .eq("employee_id", employee.id)
+        .gte("fine_date", monthStart),
+      supabase
+        .from("employee_expenses")
+        .select("amount, status")
+        .eq("employee_id", employee.id)
+        .eq("status", "Approved")
+        .gte("expense_date", monthStart),
+    ]).then(([salRes, advRes, attRes, petRes, fineRes, expRes]) => {
       if (cancelled) return;
       if (salRes.error) {
         setError(salRes.error.message);
@@ -59,13 +87,56 @@ export default function EmployeeSalaryPage() {
         return sum + Math.max(0, approved - rec);
       }, 0);
       setRemainingAdvance(rem);
+
+      const attRows = (attRes.data ?? []) as Array<{
+        status: "Present" | "Absent" | "Half Day";
+        duty_slot: "Day" | "Night" | "Day + Night";
+        work_mode?: "Operational" | "Non-Operational";
+        daily_earning?: number;
+        bike_brought?: boolean;
+      }>;
+      const petrolAllowance = (
+        (petRes.data ?? []) as Array<{
+          amount: number;
+          brought_bike: boolean;
+          is_qualifying_day: boolean;
+        }>
+      )
+        .filter((p) => p.is_qualifying_day && p.brought_bike)
+        .reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
+      const fineDeduction = (
+        (fineRes.data ?? []) as Array<{ amount: number; status: string }>
+      )
+        .filter((f) => f.status !== "Waived")
+        .reduce((sum, f) => sum + Number(f.amount ?? 0), 0);
+      const approvedExpenses = (
+        (expRes.data ?? []) as Array<{ amount: number }>
+      ).reduce((sum, ex) => sum + Number(ex.amount ?? 0), 0);
+
+      setLiveEstimate(
+        calculateCentralizedSalary({
+          employeeType: employee.employee_type,
+          monthlySalary: Number(employee.monthly_salary ?? 0),
+          dailyWage: Number(employee.daily_wage ?? 0),
+          nonOperationalDailyWage: Number(
+            employee.non_operational_daily_wage ?? employee.daily_wage ?? 0
+          ),
+          attendance: attRows,
+          nightDutyPayment: 0,
+          petrolAllowance,
+          approvedExpenses,
+          advanceDeduction: rem,
+          fineDeduction,
+          paidAmount: 0,
+        })
+      );
       setLoading(false);
     });
 
     return () => {
       cancelled = true;
     };
-  }, [employee]);
+  }, [employee, currentMonth]);
 
   const totalEarned = salaries.reduce((sum, s) => sum + s.final_salary, 0);
   const totalPaid = salaries.reduce((sum, s) => sum + s.paid_amount, 0);
@@ -118,6 +189,69 @@ export default function EmployeeSalaryPage() {
         />
       </div>
 
+      {liveEstimate && (
+        <Card className="border-brand/30 bg-brand/5">
+          <CardHeader>
+            <CardTitle className="text-base">
+              Live Current Month Estimate ({currentMonth})
+            </CardTitle>
+            <CardDescription>
+              Centralized calculation from attendance, daily earnings, petrol, approved expenses, advances, and fines.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+            <div className="rounded-lg bg-surface p-3">
+              <p className="text-[11px] text-muted-foreground">Working Days</p>
+              <p className="text-sm font-semibold text-foreground">
+                {liveEstimate.workingDays}
+              </p>
+            </div>
+            <div className="rounded-lg bg-surface p-3">
+              <p className="text-[11px] text-muted-foreground">
+                {employee?.employee_type === "Daily Wages"
+                  ? "Daily Earnings"
+                  : "Base Salary"}
+              </p>
+              <p className="text-sm font-semibold text-foreground">
+                {formatINR(liveEstimate.baseEarnings)}
+              </p>
+            </div>
+            <div className="rounded-lg bg-surface p-3">
+              <p className="text-[11px] text-muted-foreground">Petrol</p>
+              <p className="text-sm font-semibold text-emerald-700">
+                +{formatINR(liveEstimate.petrolAllowance)}
+              </p>
+            </div>
+            <div className="rounded-lg bg-surface p-3">
+              <p className="text-[11px] text-muted-foreground">
+                Approved Expenses
+              </p>
+              <p className="text-sm font-semibold text-emerald-700">
+                +{formatINR(liveEstimate.approvedExpenses)}
+              </p>
+            </div>
+            <div className="rounded-lg bg-surface p-3">
+              <p className="text-[11px] text-muted-foreground">Advance Due</p>
+              <p className="text-sm font-semibold text-rose-700">
+                -{formatINR(liveEstimate.advanceDeduction)}
+              </p>
+            </div>
+            <div className="rounded-lg bg-surface p-3">
+              <p className="text-[11px] text-muted-foreground">Fines</p>
+              <p className="text-sm font-semibold text-rose-700">
+                -{formatINR(liveEstimate.fineDeduction)}
+              </p>
+            </div>
+            <div className="rounded-lg bg-surface p-3">
+              <p className="text-[11px] text-muted-foreground">Est. Net</p>
+              <p className="text-sm font-bold text-violet-700">
+                {formatINR(liveEstimate.finalSalary)}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {loading ? (
         <p className="py-10 text-center text-sm text-muted-foreground">
           Loading salary records...
@@ -157,7 +291,17 @@ export default function EmployeeSalaryPage() {
               </CardHeader>
 
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+                  {Number(sal.daily_earnings_total ?? 0) > 0 && (
+                    <div className="rounded-lg bg-surface-elevated p-3">
+                      <p className="text-[11px] text-muted-foreground">
+                        Daily Earnings
+                      </p>
+                      <p className="text-sm font-semibold text-foreground">
+                        {formatINR(sal.daily_earnings_total ?? 0)}
+                      </p>
+                    </div>
+                  )}
                   <div className="rounded-lg bg-surface-elevated p-3">
                     <p className="text-[11px] text-muted-foreground">
                       Night Duty
@@ -174,6 +318,16 @@ export default function EmployeeSalaryPage() {
                       +{formatINR(sal.petrol_allowance)}
                     </p>
                   </div>
+                  {Number(sal.approved_expenses_total ?? 0) > 0 && (
+                    <div className="rounded-lg bg-surface-elevated p-3">
+                      <p className="text-[11px] text-muted-foreground">
+                        Approved Expenses
+                      </p>
+                      <p className="text-sm font-semibold text-emerald-400">
+                        +{formatINR(sal.approved_expenses_total ?? 0)}
+                      </p>
+                    </div>
+                  )}
                   <div className="rounded-lg bg-surface-elevated p-3">
                     <p className="text-[11px] text-muted-foreground">
                       Advance Deduction

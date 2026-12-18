@@ -3,9 +3,11 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  Bike,
   CalendarDays,
   CheckCircle2,
   Clock,
+  MapPin,
   Moon,
   Pencil,
   Plus,
@@ -24,6 +26,7 @@ import {
   type Column,
 } from "@/components/ui";
 import { AttendanceFormModal } from "@/components/attendance/AttendanceFormModal";
+import { formatGpsLocation } from "@/lib/location/gps";
 import { createClient } from "@/lib/supabase/client";
 import type {
   AttendanceBookingOption,
@@ -101,7 +104,9 @@ function AttendanceContent() {
         .order("duty_slot", { ascending: true }),
       supabase
         .from("employees")
-        .select("id, employee_code, full_name, status")
+        .select(
+          "id, employee_code, full_name, status, employee_type, daily_wage, non_operational_daily_wage"
+        )
         .order("full_name", { ascending: true }),
       supabase
         .from("bookings")
@@ -207,6 +212,17 @@ function AttendanceContent() {
       values.check_out_time
     );
 
+    const emp = employees.find((e) => e.id === values.employee_id);
+    let computedDailyEarning = 0;
+    if (emp?.employee_type === "Daily Wages" && values.status !== "Absent") {
+      const baseRate =
+        values.work_mode === "Non-Operational"
+          ? Number(emp.non_operational_daily_wage ?? emp.daily_wage ?? 0)
+          : Number(emp.daily_wage ?? 0);
+      computedDailyEarning =
+        values.status === "Half Day" ? Math.round(baseRate * 0.5 * 100) / 100 : baseRate;
+    }
+
     if (modalMode === "create") {
       const duplicate = records.some(
         (r) =>
@@ -228,6 +244,9 @@ function AttendanceContent() {
           attendance_date: values.attendance_date,
           duty_slot: values.duty_slot,
           status: values.status,
+          work_mode: values.work_mode,
+          daily_earning: computedDailyEarning,
+          bike_brought: values.bike_brought,
           check_in_time: checkInIso,
           check_out_time: checkOutIso,
           booking_id: values.booking_id || null,
@@ -261,6 +280,9 @@ function AttendanceContent() {
       .from("attendance_records")
       .update({
         status: values.status,
+        work_mode: values.work_mode,
+        daily_earning: computedDailyEarning,
+        bike_brought: values.bike_brought,
         check_in_time: checkInIso,
         check_out_time: checkOutIso,
         booking_id: values.booking_id || null,
@@ -290,7 +312,6 @@ function AttendanceContent() {
       const matchesSearch =
         !q ||
         (rec.employee?.full_name ?? "").toLowerCase().includes(q) ||
-        (rec.employee?.employee_code ?? "").toLowerCase().includes(q) ||
         (rec.booking?.venue ?? "").toLowerCase().includes(q) ||
         (rec.booking?.event_title ?? "").toLowerCase().includes(q) ||
         (rec.remarks ?? "").toLowerCase().includes(q);
@@ -348,10 +369,7 @@ function AttendanceContent() {
 
     const q = search.trim().toLowerCase();
     return Array.from(map.values()).filter(
-      (s) =>
-        !q ||
-        s.employeeName.toLowerCase().includes(q) ||
-        s.employeeCode.toLowerCase().includes(q)
+      (s) => !q || s.employeeName.toLowerCase().includes(q)
     );
   }, [employees, records, search]);
 
@@ -370,13 +388,26 @@ function AttendanceContent() {
       key: "employee",
       header: "Staff Member",
       render: (rec) => (
-        <div>
+        <div className="space-y-1">
           <p className="font-semibold text-foreground">
             {rec.employee?.full_name ?? "Unknown"}
           </p>
-          <p className="font-mono text-xs text-muted-foreground">
-            {rec.employee?.employee_code ?? "—"}
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant={rec.work_mode === "Non-Operational" ? "warning" : "default"}>
+              {rec.work_mode ?? "Operational"}
+            </Badge>
+            {rec.bike_brought && (
+              <Badge variant="info">
+                <Bike className="h-3 w-3" />
+                Bike
+              </Badge>
+            )}
+            {Number(rec.daily_earning ?? 0) > 0 && (
+              <span className="font-mono text-xs font-medium text-emerald-700">
+                ₹{Number(rec.daily_earning).toLocaleString("en-IN")}
+              </span>
+            )}
+          </div>
         </div>
       ),
     },
@@ -401,11 +432,33 @@ function AttendanceContent() {
     },
     {
       key: "times",
-      header: "Check In / Out",
+      header: "Check In / Out & GPS",
       render: (rec) => (
-        <div className="font-mono text-xs text-muted-foreground">
-          <p>In: {formatTimeDisplay(rec.check_in_time)}</p>
-          <p>Out: {formatTimeDisplay(rec.check_out_time)}</p>
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <p className="font-mono">
+            In: {formatTimeDisplay(rec.check_in_time)}
+            <span className="ml-1.5 inline-flex items-center gap-0.5 text-[11px]">
+              <MapPin className="h-3 w-3 text-violet-500" />
+              {formatGpsLocation(
+                rec.check_in_lat,
+                rec.check_in_lng,
+                rec.check_in_location_status
+              )}
+            </span>
+          </p>
+          <p className="font-mono">
+            Out: {formatTimeDisplay(rec.check_out_time)}
+            {rec.check_out_time && (
+              <span className="ml-1.5 inline-flex items-center gap-0.5 text-[11px]">
+                <MapPin className="h-3 w-3 text-emerald-500" />
+                {formatGpsLocation(
+                  rec.check_out_lat,
+                  rec.check_out_lng,
+                  rec.check_out_location_status
+                )}
+              </span>
+            )}
+          </p>
         </div>
       ),
     },
@@ -416,7 +469,7 @@ function AttendanceContent() {
         <div className="max-w-[220px] space-y-0.5 text-xs">
           {rec.booking ? (
             <p className="truncate font-medium text-violet-700">
-              {rec.booking.booking_code} · {rec.booking.venue}
+              {rec.booking.event_title} · {rec.booking.venue}
             </p>
           ) : (
             <p className="text-muted-foreground">Godown / General Duty</p>
@@ -476,12 +529,7 @@ function AttendanceContent() {
       key: "employee",
       header: "Staff Member",
       render: (s) => (
-        <div>
-          <p className="font-semibold text-foreground">{s.employeeName}</p>
-          <p className="font-mono text-xs text-muted-foreground">
-            {s.employeeCode}
-          </p>
-        </div>
+        <p className="font-semibold text-foreground">{s.employeeName}</p>
       ),
     },
     {
@@ -661,6 +709,7 @@ function AttendanceContent() {
                 <option value="ALL">All Duties</option>
                 <option value="Day">Day Duty</option>
                 <option value="Night">Night Duty</option>
+                <option value="Day + Night">Day + Night Duty</option>
               </select>
             </>
           )}

@@ -151,7 +151,8 @@ export type DbNotificationType =
   | "salary_payment"
   | "advance_decision"
   | "rules_update"
-  | "task_assignment";
+  | "task_assignment"
+  | "expense_decision";
 
 export interface DbNotification {
   id: string;

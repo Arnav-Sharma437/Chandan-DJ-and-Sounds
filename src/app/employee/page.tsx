@@ -172,7 +172,6 @@ function EmployeeDashboardHomeContent() {
                 <h1 className="text-xl font-bold text-foreground">
                   Welcome, {employee.full_name}
                 </h1>
-                <Badge variant="purple">{employee.employee_code}</Badge>
                 <Badge
                   variant={
                     employee.status === "Active" ? "success" : "danger"
@@ -291,6 +290,11 @@ function EmployeeDashboardHomeContent() {
                 <p className="mt-2 text-sm font-semibold text-foreground">
                   {todayBooking.venue}
                 </p>
+                {todayBooking.items_to_carry && (
+                  <p className="mt-1 text-xs text-emerald-900">
+                    Items to Carry: {todayBooking.items_to_carry}
+                  </p>
+                )}
               </div>
             )}
 
@@ -314,6 +318,11 @@ function EmployeeDashboardHomeContent() {
                         {booking.start_time.slice(0, 5)} –{" "}
                         {booking.end_time.slice(0, 5)}
                       </p>
+                      {booking.items_to_carry && (
+                        <p className="mt-0.5 truncate text-[11px] text-violet-700">
+                          Carry: {booking.items_to_carry}
+                        </p>
+                      )}
                     </div>
                     <Badge variant="purple">Assigned</Badge>
                   </div>

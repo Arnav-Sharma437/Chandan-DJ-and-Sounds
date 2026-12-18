@@ -288,14 +288,9 @@ function LeaveManagementContent() {
       key: "employee",
       header: "Staff Member",
       render: (r) => (
-        <div>
-          <p className="font-semibold text-foreground">
-            {r.employee?.full_name ?? "Unknown"}
-          </p>
-          <p className="font-mono text-xs text-muted-foreground">
-            {r.employee?.employee_code ?? "—"}
-          </p>
-        </div>
+        <p className="font-semibold text-foreground">
+          {r.employee?.full_name ?? "Unknown"}
+        </p>
       ),
     },
     {

@@ -140,7 +140,6 @@ export default function AssignBookingsPage() {
     return bookings.filter(
       (b) =>
         !q ||
-        b.booking_code.toLowerCase().includes(q) ||
         b.event_title.toLowerCase().includes(q) ||
         b.venue.toLowerCase().includes(q)
     );
@@ -215,7 +214,7 @@ export default function AssignBookingsPage() {
 
       await createBookingNotifications({
         recipientProfileIds: [emp.profile_id],
-        title: `New Booking Assigned (${selectedBooking.booking_code})`,
+        title: `New Booking Assigned: ${selectedBooking.event_title}`,
         message: `You have been assigned to ${selectedBooking.venue} on ${selectedBooking.event_date} (${selectedBooking.start_time.slice(0, 5)}–${selectedBooking.end_time.slice(0, 5)}).`,
         type: "booking_assignment",
         bookingId: selectedBooking.id,
@@ -223,7 +222,7 @@ export default function AssignBookingsPage() {
 
       await refreshData();
       showSuccess(
-        `Assigned ${emp.full_name} to ${selectedBooking.booking_code}.`
+        `Assigned ${emp.full_name} to ${selectedBooking.event_title}.`
       );
     } catch (err) {
       setError(
@@ -262,7 +261,7 @@ export default function AssignBookingsPage() {
 
       await createBookingNotifications({
         recipientProfileIds: [target.employee?.profile_id],
-        title: `Booking Assignment Updated (${selectedBooking.booking_code})`,
+        title: `Booking Assignment Updated: ${selectedBooking.event_title}`,
         message: `Your assignment for ${selectedBooking.venue} on ${selectedBooking.event_date} has been removed.`,
         type: "booking_assignment",
         bookingId: selectedBooking.id,
@@ -271,7 +270,7 @@ export default function AssignBookingsPage() {
       setConfirmRemoveId(null);
       await refreshData();
       showSuccess(
-        `Removed ${target.employee?.full_name ?? "employee"} from ${selectedBooking.booking_code}.`
+        `Removed ${target.employee?.full_name ?? "employee"} from ${selectedBooking.event_title}.`
       );
     } catch (err) {
       setError(
@@ -334,7 +333,7 @@ export default function AssignBookingsPage() {
       <SearchFilterBar
         search={bookingSearch}
         onSearchChange={setBookingSearch}
-        searchPlaceholder="Filter bookings by code, event, or venue..."
+        searchPlaceholder="Filter bookings by event or venue..."
       />
 
       {loading ? (
@@ -381,9 +380,6 @@ export default function AssignBookingsPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-mono text-[11px] text-violet-700">
-                          {b.booking_code}
-                        </p>
                         <p className="truncate text-sm font-semibold text-foreground">
                           {b.event_title}
                         </p>
@@ -418,7 +414,7 @@ export default function AssignBookingsPage() {
                   </CardTitle>
                   <CardDescription>
                     {selectedBooking
-                      ? `${selectedBooking.booking_code} · ${selectedBooking.event_date} (${selectedBooking.start_time.slice(0, 5)}–${selectedBooking.end_time.slice(0, 5)}) · Required: ${selectedBooking.required_crew}`
+                      ? `${selectedBooking.event_date} (${selectedBooking.start_time.slice(0, 5)}–${selectedBooking.end_time.slice(0, 5)}) · Required: ${selectedBooking.required_crew}`
                       : "Choose a booking on the left"}
                   </CardDescription>
                 </div>
@@ -463,7 +459,7 @@ export default function AssignBookingsPage() {
                                 {a.employee?.full_name ?? "Unknown"}
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                {a.employee?.employee_code ?? "—"} · Assigned{" "}
+                                Assigned{" "}
                                 {new Date(a.assigned_at).toLocaleString("en-IN")}
                               </p>
                             </div>
@@ -536,7 +532,7 @@ export default function AssignBookingsPage() {
                               {emp.full_name}
                             </p>
                             <p className="truncate text-xs text-muted-foreground">
-                              {emp.employee_code} · {emp.phone}
+                              {emp.phone}
                             </p>
                           </div>
                           <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg bg-brand/20 px-2.5 text-xs font-medium text-violet-800">

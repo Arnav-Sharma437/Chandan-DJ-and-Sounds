@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   BarChart3,
   Bell,
+  BookOpen,
   CalendarCheck,
   CalendarClock,
   ClipboardCheck,
@@ -11,6 +12,7 @@ import {
   HandCoins,
   IndianRupee,
   LayoutDashboard,
+  Receipt,
   Settings,
   ShieldAlert,
   UserCheck,
@@ -53,6 +55,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Advance Payments", href: "/advance-payments", icon: HandCoins },
       { label: "Salary & Payments", href: "/salary-payments", icon: IndianRupee },
       { label: "Petrol Allowance", href: "/petrol-allowance", icon: Fuel },
+      { label: "Expenses", href: "/expenses", icon: Receipt },
+      { label: "Daily Book", href: "/daily-book", icon: BookOpen },
     ],
   },
   {

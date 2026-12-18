@@ -80,6 +80,18 @@ function EmployeeBookingsContent() {
       ),
     },
     {
+      key: "items_to_carry",
+      header: "Items to Carry",
+      render: (b) =>
+        b.items_to_carry ? (
+          <span className="block max-w-[260px] whitespace-pre-wrap text-xs text-foreground">
+            {b.items_to_carry}
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        ),
+    },
+    {
       key: "assigned_at",
       header: "Assigned Date",
       render: (b) => (

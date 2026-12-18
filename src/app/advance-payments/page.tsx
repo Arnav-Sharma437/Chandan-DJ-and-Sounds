@@ -382,8 +382,8 @@ function AdvancePaymentsContent() {
           <p className="font-semibold text-foreground">
             {item.employee?.full_name ?? "Unknown"}
           </p>
-          <p className="font-mono text-xs text-muted-foreground">
-            {item.employee?.employee_code ?? "—"} · {item.entry_source}
+          <p className="text-xs text-muted-foreground">
+            {item.entry_source}
           </p>
         </div>
       ),

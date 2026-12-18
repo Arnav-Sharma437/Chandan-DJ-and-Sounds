@@ -23,9 +23,9 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Receipt,
   ScrollText,
   Shirt,
-  User,
   Wallet,
   X,
 } from "lucide-react";
@@ -142,7 +142,6 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
 
   const navItems: NavItem[] = [
     { label: "Dashboard", href: "/employee", icon: LayoutDashboard },
-    { label: "My Profile", href: "/employee/profile", icon: User },
     { label: "Attendance", href: "/employee/attendance", icon: CalendarCheck2 },
     { label: "My Bookings", href: "/employee/bookings", icon: CalendarClock },
     {
@@ -151,6 +150,7 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
       icon: IndianRupee,
     },
     { label: "My Advances", href: "/employee/advances", icon: Wallet },
+    { label: "Expenses", href: "/employee/expenses", icon: Receipt },
     { label: "My Leaves", href: "/employee/leaves", icon: CalendarOff },
     { label: "Petrol Allowance", href: "/employee/petrol", icon: Fuel },
     { label: "Uniform Fines", href: "/employee/fines", icon: Shirt },
@@ -276,7 +276,7 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
                     {context.employee.full_name}
                   </p>
                   <p className="truncate text-[11px] text-muted-foreground">
-                    {context.employee.employee_code}
+                    {context.employee.employee_type}
                   </p>
                 </div>
               </div>
@@ -310,7 +310,6 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
                 <Badge variant="purple">Employee Portal</Badge>
                 {context?.employee && (
                   <span className="text-xs text-muted-foreground">
-                    {context.employee.employee_code} &bull;{" "}
                     {context.employee.employee_type}
                   </span>
                 )}
@@ -330,6 +329,29 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
                   </span>
                 )}
               </Link>
+              {context?.employee && (
+                <Link
+                  href="/employee/profile"
+                  title="My Profile"
+                  className="flex items-center gap-2 rounded-full border border-border bg-surface-elevated p-1 pr-2.5 text-xs font-medium text-foreground transition-colors hover:border-brand/50 hover:bg-surface-hover"
+                >
+                  {context.employee.signed_photo_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={context.employee.signed_photo_url}
+                      alt={context.employee.full_name}
+                      className="h-7 w-7 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand/20 text-[11px] font-bold text-brand-light">
+                      {context.employee.full_name.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="hidden md:inline max-w-[110px] truncate">
+                    {context.employee.full_name.split(" ")[0]}
+                  </span>
+                </Link>
+              )}
               <Button
                 variant="secondary"
                 size="sm"

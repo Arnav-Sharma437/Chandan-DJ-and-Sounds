@@ -75,8 +75,10 @@ export interface DbSalaryPayment {
   employee_type_snapshot: "Salary" | "Daily Wages";
   base_rate_snapshot: number;
   working_days: number;
+  daily_earnings_total?: number;
   night_duty_payment: number;
   petrol_allowance: number;
+  approved_expenses_total?: number;
   advance_deduction: number;
   fine_deduction: number;
   final_salary: number;
@@ -94,4 +96,45 @@ export interface DbSalaryPayment {
     full_name: string;
   } | null;
   salary_transactions: DbSalaryTransaction[];
+}
+
+export type DbExpenseStatus = "Pending" | "Approved" | "Rejected";
+
+export interface DbEmployeeExpense {
+  id: string;
+  employee_id: string;
+  expense_date: string;
+  amount: number;
+  description: string;
+  receipt_url: string | null;
+  status: DbExpenseStatus;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  admin_remarks: string | null;
+  created_at: string;
+  updated_at: string;
+  employee?: {
+    id: string;
+    profile_id: string | null;
+    full_name: string;
+  } | null;
+}
+
+export type DbDailyBookEntryType = "Income" | "Expense";
+export type DbDailyBookDirection = "Received" | "Given";
+export type DbDailyBookPaymentMode = "Cash" | "UPI" | "Bank";
+
+export interface DbDailyBookEntry {
+  id: string;
+  entry_date: string;
+  entry_type: DbDailyBookEntryType;
+  payment_direction: DbDailyBookDirection;
+  category: string;
+  amount: number;
+  payment_mode: DbDailyBookPaymentMode;
+  receipt_url: string | null;
+  description: string | null;
+  recorded_by: string;
+  created_at: string;
+  updated_at: string;
 }

@@ -19,6 +19,7 @@ export interface DbBooking {
   amount: number;
   required_crew: number;
   status: DbBookingStatus;
+  items_to_carry: string | null;
   notes: string | null;
   created_by: string;
   created_at: string;
@@ -58,6 +59,7 @@ export interface BookingFormValues {
   amount: string;
   required_crew: string;
   status: DbBookingStatus;
+  items_to_carry: string;
   notes: string;
 }
 
@@ -72,5 +74,6 @@ export interface EmployeeSafeAssignedBooking {
   venue: string;
   start_time: string;
   end_time: string;
+  items_to_carry: string | null;
   assigned_at: string;
 }

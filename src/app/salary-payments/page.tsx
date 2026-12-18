@@ -30,6 +30,7 @@ import {
   createFinanceNotification,
   recordSalaryTransactionRpc,
 } from "@/lib/supabase/finance";
+import { calculateCentralizedSalary } from "@/lib/salary/calculateSalary";
 import { formatINR } from "@/lib/format";
 import type {
   DbAdvancePayment,
@@ -48,6 +49,42 @@ function SalaryPaymentsContent() {
   const [salaries, setSalaries] = useState<DbSalaryPayment[]>([]);
   const [employees, setEmployees] = useState<FinanceEmployeeOption[]>([]);
   const [advances, setAdvances] = useState<DbAdvancePayment[]>([]);
+  const [attendanceRows, setAttendanceRows] = useState<
+    Array<{
+      employee_id: string;
+      attendance_date: string;
+      status: "Present" | "Absent" | "Half Day";
+      duty_slot: "Day" | "Night" | "Day + Night";
+      work_mode?: "Operational" | "Non-Operational";
+      daily_earning?: number;
+      bike_brought?: boolean;
+    }>
+  >([]);
+  const [petrolRows, setPetrolRows] = useState<
+    Array<{
+      employee_id: string;
+      allowance_date: string;
+      amount: number;
+      brought_bike: boolean;
+      is_qualifying_day: boolean;
+    }>
+  >([]);
+  const [fineRows, setFineRows] = useState<
+    Array<{
+      employee_id: string;
+      fine_date: string;
+      amount: number;
+      status: string;
+    }>
+  >([]);
+  const [expenseRows, setExpenseRows] = useState<
+    Array<{
+      employee_id: string;
+      expense_date: string;
+      amount: number;
+      status: string;
+    }>
+  >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -66,26 +103,40 @@ function SalaryPaymentsContent() {
 
   const loadData = useCallback(async () => {
     const supabase = createClient();
-    const [salRes, empRes, advRes] = await Promise.all([
-      supabase
-        .from("salary_payments")
-        .select(
-          "*, employee:employees(id, profile_id, employee_code, full_name), salary_transactions(*)"
-        )
-        .order("salary_month", { ascending: false })
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("employees")
-        .select(
-          "id, profile_id, employee_code, full_name, employee_type, monthly_salary, daily_wage, status"
-        )
-        .order("full_name", { ascending: true }),
-      supabase
-        .from("advance_payments")
-        .select("*")
-        .in("status", ["Approved", "Partially Recovered"])
-        .order("advance_date", { ascending: true }),
-    ]);
+    const [salRes, empRes, advRes, attRes, petRes, fineRes, expRes] =
+      await Promise.all([
+        supabase
+          .from("salary_payments")
+          .select(
+            "*, employee:employees(id, profile_id, employee_code, full_name), salary_transactions(*)"
+          )
+          .order("salary_month", { ascending: false })
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("employees")
+          .select(
+            "id, profile_id, employee_code, full_name, employee_type, monthly_salary, daily_wage, status"
+          )
+          .order("full_name", { ascending: true }),
+        supabase
+          .from("advance_payments")
+          .select("*")
+          .in("status", ["Approved", "Partially Recovered"])
+          .order("advance_date", { ascending: true }),
+        supabase
+          .from("attendance_records")
+          .select("employee_id, attendance_date, status, duty_slot, work_mode, daily_earning, bike_brought"),
+        supabase
+          .from("petrol_allowances")
+          .select("employee_id, allowance_date, amount, brought_bike, is_qualifying_day"),
+        supabase
+          .from("uniform_fines")
+          .select("employee_id, fine_date, amount, status"),
+        supabase
+          .from("employee_expenses")
+          .select("employee_id, expense_date, amount, status")
+          .eq("status", "Approved"),
+      ]);
 
     if (salRes.error) throw new Error(salRes.error.message);
     if (empRes.error) throw new Error(empRes.error.message);
@@ -95,6 +146,34 @@ function SalaryPaymentsContent() {
       salaries: (salRes.data ?? []) as DbSalaryPayment[],
       employees: (empRes.data ?? []) as FinanceEmployeeOption[],
       advances: (advRes.data ?? []) as DbAdvancePayment[],
+      attendanceRows: (attRes.data ?? []) as Array<{
+        employee_id: string;
+        attendance_date: string;
+        status: "Present" | "Absent" | "Half Day";
+        duty_slot: "Day" | "Night" | "Day + Night";
+        work_mode?: "Operational" | "Non-Operational";
+        daily_earning?: number;
+        bike_brought?: boolean;
+      }>,
+      petrolRows: (petRes.data ?? []) as Array<{
+        employee_id: string;
+        allowance_date: string;
+        amount: number;
+        brought_bike: boolean;
+        is_qualifying_day: boolean;
+      }>,
+      fineRows: (fineRes.data ?? []) as Array<{
+        employee_id: string;
+        fine_date: string;
+        amount: number;
+        status: string;
+      }>,
+      expenseRows: (expRes.data ?? []) as Array<{
+        employee_id: string;
+        expense_date: string;
+        amount: number;
+        status: string;
+      }>,
     };
   }, []);
 
@@ -106,6 +185,10 @@ function SalaryPaymentsContent() {
       setSalaries(res.salaries);
       setEmployees(res.employees);
       setAdvances(res.advances);
+      setAttendanceRows(res.attendanceRows);
+      setPetrolRows(res.petrolRows);
+      setFineRows(res.fineRows);
+      setExpenseRows(res.expenseRows);
       setPayingSalary((curr) =>
         curr ? res.salaries.find((s) => s.id === curr.id) ?? null : null
       );
@@ -126,6 +209,10 @@ function SalaryPaymentsContent() {
           setSalaries(res.salaries);
           setEmployees(res.employees);
           setAdvances(res.advances);
+          setAttendanceRows(res.attendanceRows);
+          setPetrolRows(res.petrolRows);
+          setFineRows(res.fineRows);
+          setExpenseRows(res.expenseRows);
           setError(null);
         }
       })
@@ -162,8 +249,10 @@ function SalaryPaymentsContent() {
     employee_type_snapshot: "Salary" | "Daily Wages";
     base_rate_snapshot: number;
     working_days: number;
+    daily_earnings_total: number;
     night_duty_payment: number;
     petrol_allowance: number;
+    approved_expenses_total: number;
     advance_deduction: number;
     fine_deduction: number;
     final_salary: number;
@@ -185,8 +274,10 @@ function SalaryPaymentsContent() {
           employee_type_snapshot: values.employee_type_snapshot,
           base_rate_snapshot: values.base_rate_snapshot,
           working_days: values.working_days,
+          daily_earnings_total: values.daily_earnings_total,
           night_duty_payment: values.night_duty_payment,
           petrol_allowance: values.petrol_allowance,
+          approved_expenses_total: values.approved_expenses_total,
           advance_deduction: values.advance_deduction,
           fine_deduction: values.fine_deduction,
           final_salary: values.final_salary,
@@ -269,8 +360,10 @@ function SalaryPaymentsContent() {
       .from("salary_payments")
       .update({
         working_days: values.working_days,
+        daily_earnings_total: values.daily_earnings_total,
         night_duty_payment: values.night_duty_payment,
         petrol_allowance: values.petrol_allowance,
+        approved_expenses_total: values.approved_expenses_total,
         advance_deduction: values.advance_deduction,
         fine_deduction: values.fine_deduction,
         final_salary: values.final_salary,
@@ -331,15 +424,80 @@ function SalaryPaymentsContent() {
     return map;
   }, [advances]);
 
+  const autoComputeFor = useCallback(
+    (empId: string, monthStr: string) => {
+      const emp = employees.find((e) => e.id === empId);
+      const monthAtt = attendanceRows.filter(
+        (a) => a.employee_id === empId && a.attendance_date.startsWith(monthStr)
+      );
+      const petrolAllowance = petrolRows
+        .filter(
+          (p) =>
+            p.employee_id === empId &&
+            p.allowance_date.startsWith(monthStr) &&
+            p.is_qualifying_day &&
+            p.brought_bike
+        )
+        .reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
+      const approvedExpenses = expenseRows
+        .filter(
+          (ex) =>
+            ex.employee_id === empId && ex.expense_date.startsWith(monthStr)
+        )
+        .reduce((sum, ex) => sum + Number(ex.amount ?? 0), 0);
+      const fineDeduction = fineRows
+        .filter(
+          (f) =>
+            f.employee_id === empId &&
+            f.fine_date.startsWith(monthStr) &&
+            f.status !== "Waived"
+        )
+        .reduce((sum, f) => sum + Number(f.amount ?? 0), 0);
+      const advanceDeduction = outstandingAdvanceByEmployee[empId] ?? 0;
+
+      const calc = calculateCentralizedSalary({
+        employeeType: emp?.employee_type ?? "Salary",
+        monthlySalary: Number(emp?.monthly_salary ?? 0),
+        dailyWage: Number(emp?.daily_wage ?? 0),
+        nonOperationalDailyWage: Number(emp?.daily_wage ?? 0),
+        attendance: monthAtt,
+        nightDutyPayment: 0,
+        petrolAllowance,
+        approvedExpenses,
+        advanceDeduction,
+        fineDeduction,
+        paidAmount: 0,
+      });
+
+      return {
+        workingDays: calc.workingDays,
+        dailyEarningsTotal:
+          emp?.employee_type === "Daily Wages" ? calc.baseEarnings : 0,
+        nightDutyPayment: calc.nightDutyPayment,
+        petrolAllowance: calc.petrolAllowance,
+        approvedExpensesTotal: calc.approvedExpenses,
+        fineDeduction: calc.fineDeduction,
+        advanceDeduction: calc.advanceDeduction,
+        suggestedFinalSalary: calc.finalSalary,
+      };
+    },
+    [
+      employees,
+      attendanceRows,
+      petrolRows,
+      expenseRows,
+      fineRows,
+      outstandingAdvanceByEmployee,
+    ]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return salaries.filter((sal) => {
       const matchesMonth =
         !selectedMonth || sal.salary_month.startsWith(selectedMonth);
       const matchesSearch =
-        !q ||
-        (sal.employee?.full_name ?? "").toLowerCase().includes(q) ||
-        (sal.employee?.employee_code ?? "").toLowerCase().includes(q);
+        !q || (sal.employee?.full_name ?? "").toLowerCase().includes(q);
       const matchesStatus =
         statusFilter === "ALL" || sal.status === statusFilter;
       return matchesMonth && matchesSearch && matchesStatus;
@@ -366,7 +524,7 @@ function SalaryPaymentsContent() {
             {sal.employee?.full_name ?? "Unknown"}
           </p>
           <p className="font-mono text-xs text-muted-foreground">
-            {sal.employee?.employee_code ?? "—"} · {sal.salary_month.slice(0, 7)}
+            {sal.salary_month.slice(0, 7)}
           </p>
           <p className="text-[11px] text-violet-700">
             {sal.employee_type_snapshot} ({formatINR(sal.base_rate_snapshot)})
@@ -381,12 +539,22 @@ function SalaryPaymentsContent() {
       render: (sal) => (
         <div className="text-xs">
           <p className="text-foreground">{sal.working_days} days</p>
+          {Number(sal.daily_earnings_total ?? 0) > 0 && (
+            <p className="text-violet-700">
+              Daily: {formatINR(sal.daily_earnings_total ?? 0)}
+            </p>
+          )}
           <p className="text-sky-700">
             Night: {formatINR(sal.night_duty_payment)}
           </p>
           <p className="text-emerald-700">
             Petrol: {formatINR(sal.petrol_allowance)}
           </p>
+          {Number(sal.approved_expenses_total ?? 0) > 0 && (
+            <p className="text-emerald-700">
+              Exp: {formatINR(sal.approved_expenses_total ?? 0)}
+            </p>
+          )}
         </div>
       ),
     },
@@ -597,7 +765,7 @@ function SalaryPaymentsContent() {
       <SearchFilterBar
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search employee name or code..."
+        searchPlaceholder="Search employee name..."
         filterValue={statusFilter}
         onFilterChange={setStatusFilter}
         filterOptions={[
@@ -630,6 +798,7 @@ function SalaryPaymentsContent() {
           initialRecord={editingSalary}
           employees={employees}
           outstandingAdvanceByEmployee={outstandingAdvanceByEmployee}
+          autoComputeFor={autoComputeFor}
           onClose={() => {
             setFormOpen(false);
             setEditingSalary(null);

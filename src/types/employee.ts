@@ -12,6 +12,7 @@ export interface DbEmployee {
   employee_type: DbEmployeeType;
   monthly_salary: number | null;
   daily_wage: number | null;
+  non_operational_daily_wage: number | null;
   joining_date: string;
   status: DbEmploymentStatus;
   created_at: string;
@@ -30,6 +31,7 @@ export interface EmployeeFormValues {
   employee_type: DbEmployeeType;
   monthly_salary: string;
   daily_wage: string;
+  non_operational_daily_wage: string;
   joining_date: string;
   status: DbEmploymentStatus;
   login_pin?: string;

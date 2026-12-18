@@ -128,7 +128,10 @@ export default function BookingsPage() {
     }
 
     const payload = {
-      booking_code: values.booking_code.trim(),
+      booking_code:
+        formMode === "create"
+          ? `BK-${Date.now().toString(36).toUpperCase().slice(-6)}`
+          : (values.booking_code.trim() || editingBooking?.booking_code || `BK-${Date.now().toString(36).toUpperCase().slice(-6)}`),
       event_title: values.event_title.trim(),
       client_name: values.client_name.trim(),
       client_phone: values.client_phone.trim(),
@@ -140,6 +143,7 @@ export default function BookingsPage() {
       amount: Number(values.amount),
       required_crew: Number(values.required_crew),
       status: values.status,
+      items_to_carry: values.items_to_carry.trim() || null,
       notes: values.notes.trim() || null,
     };
 
@@ -150,17 +154,12 @@ export default function BookingsPage() {
       });
 
       if (insertError) {
-        if (insertError.code === "23505") {
-          throw new Error(
-            `Booking code "${payload.booking_code}" already exists.`
-          );
-        }
         throw new Error(insertError.message);
       }
 
       setFormModalOpen(false);
       await refreshBookings();
-      showSuccess(`Created booking ${payload.booking_code}.`);
+      showSuccess(`Created booking "${payload.event_title}".`);
       return;
     }
 
@@ -174,11 +173,6 @@ export default function BookingsPage() {
       .eq("id", editingBooking.id);
 
     if (updateError) {
-      if (updateError.code === "23505") {
-        throw new Error(
-          `Booking code "${payload.booking_code}" is already in use.`
-        );
-      }
       throw new Error(updateError.message);
     }
 
@@ -186,7 +180,7 @@ export default function BookingsPage() {
       recipientProfileIds: editingBooking.booking_assignments.map(
         (a) => a.employee?.profile_id
       ),
-      title: `Booking Updated (${payload.booking_code})`,
+      title: `Booking Updated: ${payload.event_title}`,
       message: `${payload.venue} on ${payload.event_date} (${payload.start_time}–${payload.end_time}) — Status: ${payload.status}.`,
       type: "booking_update",
       bookingId: editingBooking.id,
@@ -195,7 +189,7 @@ export default function BookingsPage() {
     setFormModalOpen(false);
     setEditingBooking(null);
     await refreshBookings();
-    showSuccess(`Updated booking ${payload.booking_code}.`);
+    showSuccess(`Updated booking "${payload.event_title}".`);
   };
 
   const handleStatusChange = async (
@@ -218,14 +212,14 @@ export default function BookingsPage() {
         recipientProfileIds: booking.booking_assignments.map(
           (a) => a.employee?.profile_id
         ),
-        title: `Booking Status Updated (${booking.booking_code})`,
+        title: `Booking Status Updated: ${booking.event_title}`,
         message: `Event on ${booking.event_date} at ${booking.venue} is now ${nextStatus}.`,
         type: "booking_update",
         bookingId: booking.id,
       });
 
       await refreshBookings();
-      showSuccess(`${booking.booking_code} status updated to ${nextStatus}.`);
+      showSuccess(`${booking.event_title} status updated to ${nextStatus}.`);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to update booking status."
@@ -238,7 +232,6 @@ export default function BookingsPage() {
     return bookings.filter((b) => {
       const matchesSearch =
         !q ||
-        b.booking_code.toLowerCase().includes(q) ||
         b.event_title.toLowerCase().includes(q) ||
         b.client_name.toLowerCase().includes(q) ||
         b.client_phone.toLowerCase().includes(q) ||
@@ -263,13 +256,13 @@ export default function BookingsPage() {
       header: "Event & Venue",
       render: (b) => (
         <div>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs text-violet-700">
-              {b.booking_code}
-            </span>
-            <p className="font-semibold text-foreground">{b.event_title}</p>
-          </div>
+          <p className="font-semibold text-foreground">{b.event_title}</p>
           <p className="text-xs text-muted-foreground">{b.venue}</p>
+          {b.items_to_carry && (
+            <p className="mt-0.5 truncate max-w-[240px] text-[11px] text-violet-700">
+              Carry: {b.items_to_carry}
+            </p>
+          )}
         </div>
       ),
     },

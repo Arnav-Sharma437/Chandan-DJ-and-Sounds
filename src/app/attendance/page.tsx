@@ -224,6 +224,12 @@ function AttendanceContent() {
     }
 
     if (modalMode === "create") {
+      if (values.attendance_date !== todayStr) {
+        throw new Error(
+          `Backday or future-date attendance is not allowed. Only today (${todayStr}) can be marked.`
+        );
+      }
+
       const duplicate = records.some(
         (r) =>
           r.employee_id === values.employee_id &&

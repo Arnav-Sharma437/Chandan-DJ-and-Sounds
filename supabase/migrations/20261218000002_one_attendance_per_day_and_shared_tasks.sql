@@ -221,3 +221,35 @@ $$;
 
 REVOKE ALL ON FUNCTION public.get_all_shared_tasks() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_all_shared_tasks() TO authenticated;
+
+-- 4. Strict Database Trigger on attendance_records INSERT:
+--    (a) Only today's date (Asia/Kolkata) — no backday, no future date
+--    (b) Only 1 attendance record per employee per day
+CREATE OR REPLACE FUNCTION public.enforce_strict_attendance_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_today date := (now() AT TIME ZONE 'Asia/Kolkata')::date;
+BEGIN
+  IF NEW.attendance_date <> v_today THEN
+    RAISE EXCEPTION 'Backday or future-date attendance is not allowed. Only today (%) can be marked.', v_today;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.attendance_records ar
+    WHERE ar.employee_id = NEW.employee_id
+      AND ar.attendance_date = NEW.attendance_date
+  ) THEN
+    RAISE EXCEPTION 'Attendance already marked for this employee on %. Only one attendance per day is allowed.', NEW.attendance_date;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_enforce_strict_attendance_insert ON public.attendance_records;
+CREATE TRIGGER trg_enforce_strict_attendance_insert
+  BEFORE INSERT ON public.attendance_records
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_strict_attendance_insert();

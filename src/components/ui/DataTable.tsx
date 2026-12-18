@@ -36,13 +36,17 @@ export function DataTable<T>({
       <div className="space-y-3 md:hidden">
         {data.map((row) => {
           const id = keyExtractor(row);
-          const actionCol = columns.find((c) => c.key === "actions");
-          const dataCols = columns.filter((c) => c.key !== "actions");
+          const actionCol = columns.find(
+            (c) => c.key === "actions" || c.key === "action"
+          );
+          const dataCols = columns.filter(
+            (c) => c.key !== "actions" && c.key !== "action"
+          );
 
           return (
             <div
               key={id}
-              className="rounded-2xl border border-border bg-surface/95 p-4 shadow-sm space-y-3"
+              className="overflow-hidden rounded-2xl border border-border bg-surface/95 p-4 shadow-sm space-y-3"
             >
               <div className="space-y-2.5">
                 {dataCols.map((col, idx) => (
@@ -62,7 +66,7 @@ export function DataTable<T>({
                     )}
                     <div
                       className={cn(
-                        "min-w-0",
+                        "min-w-0 break-words",
                         idx === 0 ? "w-full" : "text-right"
                       )}
                     >

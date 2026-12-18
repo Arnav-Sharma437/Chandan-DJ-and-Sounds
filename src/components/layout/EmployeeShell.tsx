@@ -366,7 +366,7 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6">
+          <main className="flex-1 overflow-x-hidden p-3.5 pb-24 sm:p-4 lg:p-6 lg:pb-6">
             {loading ? (
               <div className="flex min-h-[50vh] items-center justify-center">
                 <div className="text-center space-y-2">

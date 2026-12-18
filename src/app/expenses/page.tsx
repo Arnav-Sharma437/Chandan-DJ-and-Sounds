@@ -301,7 +301,7 @@ function AdminExpensesContent() {
         title="Employee Expenses"
         description="Review and approve employee-submitted expenses. Approved amounts automatically feed into salary calculations."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               type="month"
               value={selectedMonth}

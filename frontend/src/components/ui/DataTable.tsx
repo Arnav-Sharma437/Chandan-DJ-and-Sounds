@@ -46,7 +46,7 @@ export function DataTable<T>({
           return (
             <div
               key={id}
-              className="overflow-hidden rounded-2xl border border-border bg-surface/95 p-4 shadow-sm space-y-3"
+              className="dj-card overflow-hidden rounded-2xl p-4 space-y-3"
             >
               <div className="space-y-2.5">
                 {dataCols.map((col, idx) => (
@@ -87,7 +87,7 @@ export function DataTable<T>({
       </div>
 
       {/* Desktop & Tablet Table */}
-      <div className="hidden md:block overflow-x-auto rounded-xl border border-border bg-surface/95">
+      <div className="dj-card hidden md:block overflow-x-auto rounded-2xl">
         <table className="w-full min-w-[640px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-border bg-surface-elevated/70">

@@ -51,14 +51,14 @@ interface DashboardResponse {
 }
 
 const MODULE_TILES = [
-  { label: "Haaziri", href: "/attendance", icon: CalendarCheck },
+  { label: "Attendance", href: "/attendance", icon: CalendarCheck },
   { label: "Salary", href: "/salary-payments", icon: IndianRupee },
   { label: "Advance", href: "/advance-payments", icon: HandCoins },
   { label: "Petrol", href: "/petrol-allowance", icon: Fuel },
-  { label: "Kharcha", href: "/expenses", icon: Receipt },
-  { label: "Chutti", href: "/leave-management", icon: CalendarClock },
-  { label: "Team Kaam", href: "/off-season-tasks", icon: Wrench },
-  { label: "Staff", href: "/employees", icon: Users },
+  { label: "Expenses", href: "/expenses", icon: Receipt },
+  { label: "Leaves", href: "/leave-management", icon: CalendarClock },
+  { label: "Team Tasks", href: "/off-season-tasks", icon: Wrench },
+  { label: "Employees", href: "/employees", icon: Users },
   { label: "Fine", href: "/uniform-fine", icon: ShieldAlert },
   { label: "Daily Book", href: "/daily-book", icon: BookOpen },
   { label: "Reports", href: "/reports", icon: BarChart3 },
@@ -76,7 +76,7 @@ export function AdminDashboardPage() {
     try {
       setData(await apiRequest<DashboardResponse>("/api/admin/dashboard"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Data load nahi hua.");
+      setError(err instanceof Error ? err.message : "Failed to load dashboard.");
     } finally {
       setLoading(false);
     }
@@ -133,7 +133,7 @@ export function AdminDashboardPage() {
 
       {loading || !data ? (
         <div className="dj-card flex items-center justify-center rounded-2xl py-20 text-sm font-medium text-yellow-200/80">
-          Load ho raha hai...
+          Loading...
         </div>
       ) : (
         <>
@@ -163,7 +163,7 @@ export function AdminDashboardPage() {
               className="dj-card flex flex-col items-center justify-center rounded-2xl px-2 py-4 text-center"
             >
               <Users className="h-8 w-8 stroke-[2.3] text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.45)]" />
-              <p className="mt-1.5 text-xs font-semibold text-zinc-200">Total Staff</p>
+              <p className="mt-1.5 text-xs font-semibold text-zinc-200">Total Employees</p>
               <p className="mt-0.5 text-3xl font-extrabold text-white">{data.total_employees}</p>
             </Link>
 
@@ -172,7 +172,7 @@ export function AdminDashboardPage() {
               className="dj-card-green flex flex-col items-center justify-center rounded-2xl px-2 py-4 text-center"
             >
               <UserCheck className="h-8 w-8 stroke-[2.4] text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
-              <p className="mt-1.5 text-xs font-semibold text-emerald-300">Aaj Present</p>
+              <p className="mt-1.5 text-xs font-semibold text-emerald-300">Present Today</p>
               <p className="mt-0.5 text-3xl font-extrabold text-white">{data.present_today}</p>
             </Link>
 
@@ -181,7 +181,7 @@ export function AdminDashboardPage() {
               className="dj-card-red flex flex-col items-center justify-center rounded-2xl px-2 py-4 text-center"
             >
               <UserX className="h-8 w-8 stroke-[2.4] text-rose-400 drop-shadow-[0_0_8px_rgba(251,113,133,0.5)]" />
-              <p className="mt-1.5 text-xs font-semibold text-rose-300">Aaj Absent</p>
+              <p className="mt-1.5 text-xs font-semibold text-rose-300">Absent Today</p>
               <p className="mt-0.5 text-3xl font-extrabold text-white">{data.absent_today}</p>
             </Link>
 
@@ -195,42 +195,54 @@ export function AdminDashboardPage() {
             </Link>
           </section>
 
-          {/* Quick Add section with glowing gold rule */}
+          {/* Quick Add section with 4 distinct solid gradient colored tiles (no border) */}
           <section className="space-y-3">
             <div className="flex items-center gap-3">
               <h2 className="shrink-0 text-sm font-extrabold tracking-wide text-white">
-                Jaldi Add Karo
+                Quick Add
               </h2>
               <div className="dj-gold-line flex-1 rounded-full" />
             </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <Link to="/bookings" className="dj-card flex flex-col items-center justify-center gap-2 rounded-2xl p-3.5 text-center">
-                <CalendarPlus className="h-7 w-7 stroke-[2.3] text-yellow-400" />
-                <span className="text-xs font-bold text-white">Add Booking</span>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Link
+                to="/bookings"
+                className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 p-4 text-center text-zinc-950 shadow-lg shadow-amber-500/25 transition-transform hover:-translate-y-0.5"
+              >
+                <CalendarPlus className="h-8 w-8 stroke-[2.4]" />
+                <span className="text-xs font-extrabold">Add Booking</span>
               </Link>
-              <Link to="/employees" className="dj-card flex flex-col items-center justify-center gap-2 rounded-2xl p-3.5 text-center">
-                <UserPlus className="h-7 w-7 stroke-[2.3] text-yellow-400" />
-                <span className="text-xs font-bold text-white">Add Staff</span>
+              <Link
+                to="/employees"
+                className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 p-4 text-center text-white shadow-lg shadow-emerald-500/25 transition-transform hover:-translate-y-0.5"
+              >
+                <UserPlus className="h-8 w-8 stroke-[2.4]" />
+                <span className="text-xs font-extrabold">Add Employee</span>
               </Link>
-              <Link to="/off-season-tasks" className="dj-card flex flex-col items-center justify-center gap-2 rounded-2xl p-3.5 text-center">
-                <ClipboardCheck className="h-7 w-7 stroke-[2.3] text-yellow-400" />
-                <span className="text-xs font-bold text-white">Add Kaam</span>
+              <Link
+                to="/off-season-tasks"
+                className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 p-4 text-center text-white shadow-lg shadow-blue-500/25 transition-transform hover:-translate-y-0.5"
+              >
+                <ClipboardCheck className="h-8 w-8 stroke-[2.4]" />
+                <span className="text-xs font-extrabold">Add Task</span>
               </Link>
-              <Link to="/daily-book" className="dj-card flex flex-col items-center justify-center gap-2 rounded-2xl p-3.5 text-center">
-                <BookOpen className="h-7 w-7 stroke-[2.3] text-yellow-400" />
-                <span className="text-xs font-bold text-white">Daily Book</span>
+              <Link
+                to="/daily-book"
+                className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 p-4 text-center text-white shadow-lg shadow-rose-500/25 transition-transform hover:-translate-y-0.5"
+              >
+                <BookOpen className="h-8 w-8 stroke-[2.4]" />
+                <span className="text-xs font-extrabold">Daily Book</span>
               </Link>
             </div>
           </section>
 
-          {/* 7-day Haaziri & Pending Kaam */}
+          {/* 7-Day Attendance & Pending Items */}
           <section className="grid gap-4 lg:grid-cols-2">
             <div className="dj-card rounded-2xl">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-extrabold text-white">7 Din ki Haaziri</CardTitle>
+                <CardTitle className="text-sm font-extrabold text-white">7-Day Attendance</CardTitle>
                 <Link to="/attendance">
                   <Button variant="ghost" size="sm" className="text-yellow-400 hover:text-yellow-300">
-                    Dekho <ArrowRight className="h-3.5 w-3.5" />
+                    View <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 </Link>
               </CardHeader>
@@ -255,7 +267,7 @@ export function AdminDashboardPage() {
 
             <div className="dj-card rounded-2xl">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-extrabold text-white">Pending Kaam ({data.pending_leaves.length})</CardTitle>
+                <CardTitle className="text-sm font-extrabold text-white">Pending Items ({data.pending_leaves.length})</CardTitle>
                 <Link to="/salary-payments">
                   <Button variant="ghost" size="sm" className="text-yellow-400 hover:text-yellow-300">
                     Salary <ArrowRight className="h-3.5 w-3.5" />
@@ -264,23 +276,23 @@ export function AdminDashboardPage() {
               </CardHeader>
               <CardContent className="space-y-2.5">
                 {data.pending_leaves.length === 0 && data.pending_salaries.length === 0 ? (
-                  <p className="text-xs font-medium text-emerald-300">Sab clear hai.</p>
+                  <p className="text-xs font-medium text-emerald-300">All clear.</p>
                 ) : (
                   <>
                     {data.pending_leaves.map((lv) => (
                       <Link key={lv.id} to="/leave-management" className="flex items-center justify-between rounded-xl border border-yellow-400/40 bg-black/50 p-3 text-xs">
                         <div>
-                          <p className="font-bold text-white">{lv.employee?.full_name ?? "Staff"} — {lv.leave_type}</p>
-                          <p className="text-zinc-400">{lv.from_date} ({lv.days_count} din)</p>
+                          <p className="font-bold text-white">{lv.employee?.full_name ?? "Employee"} — {lv.leave_type}</p>
+                          <p className="text-zinc-400">{lv.from_date} ({lv.days_count} day)</p>
                         </div>
-                        <Badge variant="warning">Chutti</Badge>
+                        <Badge variant="warning">Leave</Badge>
                       </Link>
                     ))}
                     {data.pending_salaries.map((sal) => (
                       <Link key={sal.id} to="/salary-payments" className="flex items-center justify-between rounded-xl border border-rose-500/45 bg-black/50 p-3 text-xs">
                         <div>
-                          <p className="font-bold text-white">{sal.employee?.full_name ?? "Staff"} — {sal.salary_month.slice(0, 7)}</p>
-                          <p className="text-zinc-400">Baki: {formatINR(Number(sal.pending_amount))}</p>
+                          <p className="font-bold text-white">{sal.employee?.full_name ?? "Employee"} — {sal.salary_month.slice(0, 7)}</p>
+                          <p className="text-zinc-400">Pending: {formatINR(Number(sal.pending_amount))}</p>
                         </div>
                         <Badge variant="danger">{sal.status}</Badge>
                       </Link>

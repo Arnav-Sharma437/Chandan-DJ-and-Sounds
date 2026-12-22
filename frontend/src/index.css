@@ -67,52 +67,57 @@ body {
   scrollbar-width: none;
 }
 
-/* Premium Black & Gold Glossy Card System */
+/* Premium Black & Gold Glossy Card System with Gradient Borders */
 .dj-card {
-  background: linear-gradient(180deg, #101925 0%, #090d14 55%, #05070a 100%);
-  border: 1.5px solid rgba(250, 204, 21, 0.72);
+  background:
+    linear-gradient(180deg, #101925 0%, #090d14 55%, #05070a 100%) padding-box,
+    linear-gradient(135deg, #fef08a 0%, #f59e0b 32%, #78350f 65%, #facc15 100%) border-box;
+  border: 1.5px solid transparent;
   box-shadow:
-    0 0 18px rgba(250, 204, 21, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(250, 204, 21, 0.15);
-  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    0 0 18px rgba(250, 204, 21, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: transform 140ms ease, box-shadow 140ms ease;
 }
 .dj-card:hover {
-  border-color: rgba(253, 224, 71, 0.98);
   box-shadow:
-    0 0 24px rgba(250, 204, 21, 0.24),
+    0 0 26px rgba(250, 204, 21, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
   transform: translateY(-1px);
 }
 
 .dj-card-green {
-  background: linear-gradient(180deg, #0b1f18 0%, #06120e 60%, #040907 100%);
-  border: 1.5px solid rgba(52, 211, 153, 0.78);
+  background:
+    linear-gradient(180deg, #0b1f18 0%, #06120e 60%, #040907 100%) padding-box,
+    linear-gradient(135deg, #6ee7b7 0%, #10b981 40%, #064e3b 75%, #34d399 100%) border-box;
+  border: 1.5px solid transparent;
   box-shadow:
-    0 0 18px rgba(16, 185, 129, 0.18),
+    0 0 18px rgba(16, 185, 129, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .dj-card-red {
-  background: linear-gradient(180deg, #240d14 0%, #13070b 60%, #090406 100%);
-  border: 1.5px solid rgba(251, 113, 133, 0.78);
+  background:
+    linear-gradient(180deg, #240d14 0%, #13070b 60%, #090406 100%) padding-box,
+    linear-gradient(135deg, #fda4af 0%, #f43f5e 40%, #881337 75%, #fb7185 100%) border-box;
+  border: 1.5px solid transparent;
   box-shadow:
-    0 0 18px rgba(244, 63, 94, 0.18),
+    0 0 18px rgba(244, 63, 94, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .dj-pill {
-  background: linear-gradient(180deg, #101925 0%, #080c12 52%, #05070a 100%);
-  border: 1.5px solid rgba(250, 204, 21, 0.72);
+  background:
+    linear-gradient(180deg, #101925 0%, #080c12 52%, #05070a 100%) padding-box,
+    linear-gradient(135deg, #fef08a 0%, #f59e0b 35%, #92400e 68%, #facc15 100%) border-box;
+  border: 1.5px solid transparent;
   box-shadow:
-    0 0 14px rgba(250, 204, 21, 0.12),
+    0 0 14px rgba(250, 204, 21, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition: transform 140ms ease, box-shadow 140ms ease;
 }
 .dj-pill:hover {
-  border-color: rgba(253, 224, 71, 0.98);
   box-shadow:
-    0 0 22px rgba(250, 204, 21, 0.26),
+    0 0 24px rgba(250, 204, 21, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
   transform: translateY(-1px);
 }

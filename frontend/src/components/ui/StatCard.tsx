@@ -1,5 +1,4 @@
 import type { LucideIcon } from "lucide-react";
-import { Card } from "./Card";
 import { cn } from "@/lib/cn";
 
 type AccentTone = "purple" | "emerald" | "rose" | "amber" | "sky";
@@ -23,11 +22,11 @@ const toneStyles: Record<AccentTone, string> = {
 };
 
 const cardBorderTones: Record<AccentTone, string> = {
-  purple: "border-amber-500/35",
-  emerald: "border-emerald-500/45",
-  rose: "border-rose-500/45",
-  amber: "border-amber-500/40",
-  sky: "border-amber-500/35",
+  purple: "dj-card",
+  emerald: "dj-card-green",
+  rose: "dj-card-red",
+  amber: "dj-card",
+  sky: "dj-card",
 };
 
 export function StatCard({
@@ -40,9 +39,9 @@ export function StatCard({
   className,
 }: StatCardProps) {
   return (
-    <Card
+    <div
       className={cn(
-        "p-4 sm:p-5 transition-colors hover:border-amber-400/60",
+        "rounded-2xl p-4 sm:p-5 text-foreground",
         cardBorderTones[tone],
         className
       )}
@@ -62,7 +61,7 @@ export function StatCard({
             toneStyles[tone]
           )}
         >
-          <Icon className="h-5 w-5" />
+          <Icon className="h-6 w-6 stroke-[2.3]" />
         </div>
       </div>
       {(subtitle || trend) && (
@@ -71,10 +70,10 @@ export function StatCard({
             <span className="text-muted-foreground">{subtitle}</span>
           )}
           {trend && (
-            <span className="font-medium text-violet-700">{trend}</span>
+            <span className="font-medium text-amber-300">{trend}</span>
           )}
         </div>
       )}
-    </Card>
+    </div>
   );
 }

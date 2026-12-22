@@ -31,26 +31,26 @@ const NAV_GROUPS = [
     title: "Main",
     items: [
       { label: "Home", href: "/admin", icon: LayoutDashboard },
-      { label: "Staff", href: "/employees", icon: Users },
-      { label: "Haaziri", href: "/attendance", icon: UserCheck },
+      { label: "Employees", href: "/employees", icon: Users },
+      { label: "Attendance", href: "/attendance", icon: UserCheck },
       { label: "Bookings & Crew", href: "/bookings", icon: CalendarClock },
-      { label: "Team Kaam", href: "/off-season-tasks", icon: Wrench },
+      { label: "Team Tasks", href: "/off-season-tasks", icon: Wrench },
     ],
   },
   {
-    title: "Hisaab",
+    title: "Payroll",
     items: [
       { label: "Advance", href: "/advance-payments", icon: HandCoins },
       { label: "Salary", href: "/salary-payments", icon: IndianRupee },
       { label: "Petrol", href: "/petrol-allowance", icon: Fuel },
-      { label: "Kharcha", href: "/expenses", icon: Receipt },
+      { label: "Expenses", href: "/expenses", icon: Receipt },
       { label: "Daily Book", href: "/daily-book", icon: BookOpen },
     ],
   },
   {
-    title: "Baki",
+    title: "More",
     items: [
-      { label: "Chutti", href: "/leave-management", icon: CalendarCheck },
+      { label: "Leaves", href: "/leave-management", icon: CalendarCheck },
       { label: "Uniform Fine", href: "/uniform-fine", icon: ShieldAlert },
       { label: "Rules", href: "/rules-regulations", icon: FileText },
       { label: "Reports", href: "/reports", icon: BarChart3 },
@@ -155,7 +155,7 @@ export function AdminShell() {
           className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-rose-400 hover:bg-rose-500/10 cursor-pointer"
         >
           <LogOut className="h-4 w-4" />
-          {signingOut ? "Logout ho raha..." : "Logout"}
+          {signingOut ? "Signing out..." : "Logout"}
         </button>
       </div>
     </div>

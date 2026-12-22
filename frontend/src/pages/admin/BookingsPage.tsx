@@ -57,7 +57,7 @@ export function BookingsPage() {
       setBookings(bkRes.bookings);
       setEmployees(empRes.employees.filter((e) => e.status === "Active"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Bookings load nahi hui.");
+      setError(err instanceof Error ? err.message : "Failed to load bookings.");
     } finally {
       setLoading(false);
     }
@@ -129,18 +129,18 @@ export function BookingsPage() {
           method: "PATCH",
           body: JSON.stringify(payload),
         });
-        setSuccess("Booking update ho gayi.");
+        setSuccess("Booking updated.");
       } else {
         await apiRequest("/api/admin/bookings", {
           method: "POST",
           body: JSON.stringify(payload),
         });
-        setSuccess("Nayi booking add ho gayi.");
+        setSuccess("Booking created.");
       }
       setModalOpen(false);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save nahi hua.");
+      setError(err instanceof Error ? err.message : "Failed to save booking.");
     } finally {
       setSubmitting(false);
     }
@@ -155,10 +155,10 @@ export function BookingsPage() {
         method: "POST",
         body: JSON.stringify({ employee_id: emp.id }),
       });
-      setSuccess(`${emp.full_name} ko assign kar diya.`);
+      setSuccess(`${emp.full_name} assigned.`);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Assign nahi hua.");
+      setError(err instanceof Error ? err.message : "Failed to assign.");
     } finally {
       setBusyId(null);
     }
@@ -170,10 +170,10 @@ export function BookingsPage() {
     setSuccess(null);
     try {
       await apiRequest(`/api/admin/bookings/assignments/${assignmentId}`, { method: "DELETE" });
-      setSuccess("Staff hata diya.");
+      setSuccess("Staff removed.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Hatane me dikkat hui.");
+      setError(err instanceof Error ? err.message : "Failed to remove.");
     } finally {
       setBusyId(null);
     }
@@ -199,13 +199,13 @@ export function BookingsPage() {
   const columns: Column<BookingWithCrew>[] = [
     {
       key: "event",
-      header: "Event / Jagah",
+      header: "Event & Venue",
       render: (b) => (
         <div>
           <p className="font-semibold text-white">{b.event_title}</p>
           <p className="text-xs text-muted-foreground">{b.venue}</p>
           {b.items_to_carry && (
-            <p className="text-[11px] text-amber-300 truncate max-w-[240px]">Samaan: {b.items_to_carry}</p>
+            <p className="text-[11px] text-amber-300 truncate max-w-[240px]">Items: {b.items_to_carry}</p>
           )}
         </div>
       ),
@@ -293,7 +293,7 @@ export function BookingsPage() {
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
             </Button>
             <Button size="sm" onClick={openCreate}>
-              <Plus className="h-4 w-4" /> Nayi Booking
+              <Plus className="h-4 w-4" /> New Booking
             </Button>
           </>
         }
@@ -312,18 +312,18 @@ export function BookingsPage() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label="Total Bookings" value={bookings.length} icon={Plus} tone="purple" />
-        <StatCard label="Crew Baki" value={bookings.filter((b) => b.status === "Crew Pending").length} icon={Users} tone="amber" />
-        <StatCard label="Total Rate" value={formatINR(bookings.filter((b) => b.status !== "Cancelled").reduce((s, b) => s + Number(b.amount), 0))} icon={CheckCircle2} tone="emerald" />
+        <StatCard label="Crew Pending" value={bookings.filter((b) => b.status === "Crew Pending").length} icon={Users} tone="amber" />
+        <StatCard label="Total Value" value={formatINR(bookings.filter((b) => b.status !== "Cancelled").reduce((s, b) => s + Number(b.amount), 0))} icon={CheckCircle2} tone="emerald" />
       </div>
 
       <SearchFilterBar
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Event, client ya jagah search karo..."
+        searchPlaceholder="Search event, client, or venue..."
         filterValue={statusFilter}
         onFilterChange={setStatusFilter}
         filterOptions={[
-          { label: "Sab", value: "ALL" },
+          { label: "All", value: "ALL" },
           { label: "Crew Pending", value: "Crew Pending" },
           { label: "Confirmed", value: "Confirmed" },
           { label: "In Progress", value: "In Progress" },
@@ -332,26 +332,26 @@ export function BookingsPage() {
         ]}
       />
 
-      <DataTable columns={columns} data={filtered} keyExtractor={(b) => b.id} emptyMessage="Abhi koi booking nahi hai." />
+      <DataTable columns={columns} data={filtered} keyExtractor={(b) => b.id} emptyMessage="No bookings found." />
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-amber-500/40 bg-surface p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="text-lg font-bold text-white">{editing ? "Booking Edit Karo" : "Nayi Booking"}</h2>
+              <h2 className="text-lg font-bold text-white">{editing ? "Edit Booking" : "New Booking"}</h2>
               <button type="button" onClick={() => setModalOpen(false)} className="text-muted-foreground"><X className="h-5 w-5" /></button>
             </div>
             <form onSubmit={handleSubmit} className="grid gap-3.5 sm:grid-cols-2">
               <div className="space-y-1 sm:col-span-2">
-                <label className="text-xs text-muted-foreground">Event ka naam *</label>
+                <label className="text-xs text-muted-foreground">Event Name *</label>
                 <input required value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-white" />
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <label className="text-xs text-muted-foreground">Kya samaan le jana hai (Staff ko dikhega)</label>
+                <label className="text-xs text-muted-foreground">Items to Carry</label>
                 <textarea rows={2} value={itemsToCarry} onChange={(e) => setItemsToCarry(e.target.value)} placeholder="4 JBL Tops, 2 Bass, Truss, Generator..." className="w-full rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm text-white" />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Client ka naam *</label>
+                <label className="text-xs text-muted-foreground">Client Name *</label>
                 <input required value={clientName} onChange={(e) => setClientName(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-white" />
               </div>
               <div className="space-y-1">
@@ -359,7 +359,7 @@ export function BookingsPage() {
                 <input required value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-white" />
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <label className="text-xs text-muted-foreground">Jagah / Address *</label>
+                <label className="text-xs text-muted-foreground">Venue / Address *</label>
                 <input required value={venue} onChange={(e) => setVenue(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-white" />
               </div>
               <div className="space-y-1">
@@ -381,11 +381,11 @@ export function BookingsPage() {
                 <input required value={packageType} onChange={(e) => setPackageType(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-white" />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Rate (₹) *</label>
+                <label className="text-xs text-muted-foreground">Amount (₹) *</label>
                 <input type="number" required value={amount} onChange={(e) => setAmount(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-white" />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Kitne Bande Chahiye *</label>
+                <label className="text-xs text-muted-foreground">Crew Needed *</label>
                 <input type="number" required min="1" value={requiredCrew} onChange={(e) => setRequiredCrew(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-white" />
               </div>
               <div className="space-y-1">
@@ -403,8 +403,8 @@ export function BookingsPage() {
                 <input value={notes} onChange={(e) => setNotes(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-white" />
               </div>
               <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
-                <Button type="button" variant="secondary" size="sm" onClick={() => setModalOpen(false)}>Band Karo</Button>
-                <Button type="submit" size="sm" disabled={submitting}>{submitting ? "Save ho raha..." : "Save Karo"}</Button>
+                <Button type="button" variant="secondary" size="sm" onClick={() => setModalOpen(false)}>Cancel</Button>
+                <Button type="submit" size="sm" disabled={submitting}>{submitting ? "Saving..." : "Save Booking"}</Button>
               </div>
             </form>
           </div>
@@ -424,14 +424,14 @@ export function BookingsPage() {
 
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase text-amber-300">
-                Lagaye Hue Bande ({(crewBooking.assignments ?? []).length} / {crewBooking.required_crew})
+                Assigned Crew ({(crewBooking.assignments ?? []).length} / {crewBooking.required_crew})
               </p>
               {(crewBooking.assignments ?? []).length === 0 ? (
-                <p className="text-xs text-muted-foreground">Abhi koi staff assign nahi hai.</p>
+                <p className="text-xs text-muted-foreground">No staff assigned yet.</p>
               ) : (
                 (crewBooking.assignments ?? []).map((a) => (
                   <div key={a.id} className="flex items-center justify-between rounded-xl border border-border bg-surface-elevated p-3">
-                    <p className="text-sm font-semibold text-white">{a.employee?.full_name ?? "Staff"}</p>
+                    <p className="text-sm font-semibold text-white">{a.employee?.full_name ?? "Employee"}</p>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -439,7 +439,7 @@ export function BookingsPage() {
                       onClick={() => void handleRemoveCrew(a.id)}
                       className="text-rose-400"
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> Hatao
+                      <Trash2 className="h-3.5 w-3.5" /> Remove
                     </Button>
                   </div>
                 ))
@@ -448,10 +448,10 @@ export function BookingsPage() {
 
             <div className="space-y-2 border-t border-border pt-4">
               <p className="text-xs font-semibold uppercase text-muted-foreground">
-                Staff Lagao ({availableStaff.length})
+                Assign Staff ({availableStaff.length})
               </p>
               {availableStaff.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Koi aur active staff baki nahi hai.</p>
+                <p className="text-xs text-muted-foreground">No more active employees available.</p>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2">
                   {availableStaff.map((emp) => (
@@ -466,7 +466,7 @@ export function BookingsPage() {
                         <p className="truncate text-sm font-semibold text-white">{emp.full_name}</p>
                         <p className="text-xs text-muted-foreground">{emp.phone}</p>
                       </div>
-                      <Badge variant="purple"><UserPlus className="h-3 w-3" /> Lagao</Badge>
+                      <Badge variant="purple"><UserPlus className="h-3 w-3" /> Assign</Badge>
                     </button>
                   ))}
                 </div>

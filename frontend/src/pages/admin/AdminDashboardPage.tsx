@@ -8,14 +8,12 @@ import {
   CalendarCheck,
   CalendarClock,
   CalendarPlus,
-  ChevronRight,
   ClipboardCheck,
   Fuel,
   HandCoins,
   IndianRupee,
   Receipt,
   RefreshCw,
-  ScrollText,
   Settings,
   ShieldAlert,
   UserCheck,
@@ -96,7 +94,7 @@ export function AdminDashboardPage() {
           <img
             src={assetUrl("chandan-logo.jpg")}
             alt="Chandan DJ & Sounds"
-            className="h-14 w-auto object-contain sm:h-16"
+            className="h-24 w-auto object-contain sm:h-28"
           />
         </div>
         <div className="dj-gold-line mt-2.5 w-full rounded-full" />
@@ -156,40 +154,6 @@ export function AdminDashboardPage() {
                 </Link>
               );
             })}
-          </section>
-
-          {/* Glossy full-width pill action rows */}
-          <section className="space-y-2.5">
-            <Link
-              to="/bookings"
-              className="dj-pill flex items-center justify-between rounded-2xl px-4 py-3.5"
-            >
-              <div className="flex items-center gap-3.5">
-                <CalendarClock className="h-7 w-7 stroke-[2.3] text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.45)]" />
-                <span className="border-l border-yellow-400/40 pl-3.5 text-sm font-extrabold text-white sm:text-base">
-                  Bookings &amp; Crew
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <span className="rounded-full bg-yellow-400 px-2.5 py-0.5 text-xs font-extrabold text-zinc-950">
-                  {data.upcoming_bookings.length}
-                </span>
-                <ChevronRight className="h-5 w-5 stroke-[2.8] text-yellow-400" />
-              </div>
-            </Link>
-
-            <Link
-              to="/rules-regulations"
-              className="dj-pill flex items-center justify-between rounded-2xl px-4 py-3.5"
-            >
-              <div className="flex items-center gap-3.5">
-                <ScrollText className="h-7 w-7 stroke-[2.3] text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.45)]" />
-                <span className="border-l border-yellow-400/40 pl-3.5 text-sm font-extrabold text-white sm:text-base">
-                  Rules
-                </span>
-              </div>
-              <ChevronRight className="h-5 w-5 stroke-[2.8] text-yellow-400" />
-            </Link>
           </section>
 
           {/* 4 Bold KPI cards with gold / green / red glowing borders */}

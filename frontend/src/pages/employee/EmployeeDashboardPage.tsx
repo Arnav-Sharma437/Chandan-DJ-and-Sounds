@@ -9,7 +9,6 @@ import {
   ClipboardCheck,
   Fuel,
   HandCoins,
-  IndianRupee,
   Moon,
   Receipt,
   ScrollText,
@@ -114,7 +113,7 @@ export function EmployeeDashboardPage() {
           <img
             src={assetUrl("chandan-logo.jpg")}
             alt="Chandan DJ & Sounds"
-            className="h-16 w-auto object-contain sm:h-20"
+            className="h-24 w-auto object-contain sm:h-28"
           />
         </div>
         <div className="dj-gold-line mt-2 w-full rounded-full" />
@@ -269,21 +268,6 @@ export function EmployeeDashboardPage() {
           );
         })}
       </div>
-
-      {/* Quick Salary Link pill for clarity */}
-      <div className="dj-gold-line w-full rounded-full opacity-70" />
-      <Link
-        to="/employee/salary"
-        className="dj-pill flex items-center justify-between rounded-full px-5 py-3"
-      >
-        <div className="flex items-center gap-3.5">
-          <IndianRupee className="h-7 w-7 stroke-[2.3] text-emerald-400" />
-          <span className="border-l border-yellow-400/40 pl-3.5 text-sm font-extrabold text-white">
-            Meri Salary Dekho
-          </span>
-        </div>
-        <ChevronRight className="h-5 w-5 stroke-[2.8] text-yellow-400" />
-      </Link>
     </div>
   );
 }

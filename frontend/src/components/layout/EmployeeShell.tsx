@@ -189,13 +189,6 @@ export function EmployeeShell() {
                 <span>Home</span>
               </Link>
             )}
-            <Link to="/employee" className={`flex items-center lg:hidden ${!isHome ? "hidden sm:flex" : ""}`}>
-              <img
-                src={assetUrl("chandan-logo.jpg")}
-                alt="Chandan DJ & Sounds"
-                className="h-9 w-12 rounded-lg border border-amber-500/35 bg-black object-contain p-0.5"
-              />
-            </Link>
             <p className="text-sm font-semibold text-foreground truncate">
               {currentNav?.label ?? (pathname.startsWith("/employee/notifications") ? "Alerts" : pathname.startsWith("/employee/profile") ? "Profile" : "Home")}
             </p>

@@ -157,6 +157,7 @@ jobs:
             --exclude='storage/' \
             --exclude='vendor/' \
             --exclude='public/storage' \
+            --exclude='bootstrap/cache/*.php' \
             --exclude='database/database.sqlite' \
             -e "ssh -p $PORT -i ~/.ssh/hostinger_deploy -o StrictHostKeyChecking=accept-new" \
             deploy-package/ "${SSH_USER}@${SSH_HOST}:${TARGET_DIR%/}/"
@@ -174,6 +175,7 @@ jobs:
             set -e
             cd '${TARGET_DIR%/}'
             mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+            rm -f bootstrap/cache/*.php
             composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
             php artisan package:discover --ansi
             ln -sfn ../storage/app/public public/storage

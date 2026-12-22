@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
+  ArrowLeft,
   Bell,
   CalendarCheck2,
   CalendarClock,
@@ -20,7 +21,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { assetUrl } from "@/lib/api";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
 export function EmployeeShell() {
@@ -38,6 +38,7 @@ export function EmployeeShell() {
 
   const needsRulesAcceptance = Boolean(employee) && !hasAcceptedLatestRules;
   const isRulesPage = pathname === "/employee/rules";
+  const isHome = pathname === "/employee";
 
   useEffect(() => {
     if (needsRulesAcceptance && !isRulesPage) {
@@ -53,28 +54,24 @@ export function EmployeeShell() {
   };
 
   const navItems = [
-    { label: "Dashboard", href: "/employee", icon: LayoutDashboard },
-    { label: "Attendance", href: "/employee/attendance", icon: CalendarCheck2 },
-    { label: "My Bookings", href: "/employee/bookings", icon: CalendarClock },
-    { label: "Salary & Payments", href: "/employee/salary", icon: IndianRupee },
-    { label: "My Advances", href: "/employee/advances", icon: Wallet },
-    { label: "Expenses", href: "/employee/expenses", icon: Receipt },
-    { label: "My Leaves", href: "/employee/leaves", icon: CalendarOff },
-    { label: "Petrol Allowance", href: "/employee/petrol", icon: Fuel },
-    { label: "Uniform Fines", href: "/employee/fines", icon: Shirt },
-    { label: "Team Tasks", href: "/employee/tasks", icon: ClipboardCheck },
-    {
-      label: "Notifications",
-      href: "/employee/notifications",
-      icon: Bell,
-      badge: unreadNotificationCount > 0 ? unreadNotificationCount : undefined,
-    },
-    { label: "My Reports", href: "/employee/reports", icon: FileBarChart2 },
-    { label: "Rules & Agreement", href: "/employee/rules", icon: ScrollText },
+    { label: "Home", href: "/employee", icon: LayoutDashboard },
+    { label: "Haaziri", href: "/employee/attendance", icon: CalendarCheck2 },
+    { label: "Meri Bookings", href: "/employee/bookings", icon: CalendarClock },
+    { label: "Salary", href: "/employee/salary", icon: IndianRupee },
+    { label: "Advance", href: "/employee/advances", icon: Wallet },
+    { label: "Kharcha", href: "/employee/expenses", icon: Receipt },
+    { label: "Chutti", href: "/employee/leaves", icon: CalendarOff },
+    { label: "Petrol", href: "/employee/petrol", icon: Fuel },
+    { label: "Fine", href: "/employee/fines", icon: Shirt },
+    { label: "Team Kaam", href: "/employee/tasks", icon: ClipboardCheck },
+    { label: "Reports", href: "/employee/reports", icon: FileBarChart2 },
+    { label: "Rules", href: "/employee/rules", icon: ScrollText },
   ];
 
   const isActiveRoute = (href: string) =>
     href === "/employee" ? pathname === "/employee" : pathname.startsWith(href);
+
+  const currentNav = navItems.find((item) => isActiveRoute(item.href));
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -101,14 +98,9 @@ export function EmployeeShell() {
               alt="Chandan DJ & Sounds"
               className="h-10 w-12 rounded-lg border border-amber-500/40 bg-black object-contain p-0.5"
             />
-            <div className="leading-tight">
-              <p className="text-sm font-bold tracking-tight text-foreground">
-                Chandan DJ &amp; Sounds
-              </p>
-              <p className="text-[11px] font-medium text-amber-400">
-                Employee Portal
-              </p>
-            </div>
+            <p className="text-sm font-bold tracking-tight text-foreground">
+              Chandan DJ
+            </p>
           </Link>
           <button
             type="button"
@@ -129,7 +121,7 @@ export function EmployeeShell() {
                 key={item.href}
                 to={locked ? "/employee/rules?required=1" : item.href}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
                     ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35"
                     : locked
@@ -137,15 +129,8 @@ export function EmployeeShell() {
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4" />
-                  <span>{item.label}</span>
-                </span>
-                {item.badge !== undefined && (
-                  <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-zinc-950">
-                    {item.badge}
-                  </span>
-                )}
+                <Icon className="h-4 w-4" />
+                <span>{item.label}</span>
               </Link>
             );
           })}
@@ -165,14 +150,9 @@ export function EmployeeShell() {
                   {employee.full_name.slice(0, 2).toUpperCase()}
                 </div>
               )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-foreground">
-                  {employee.full_name}
-                </p>
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {employee.employee_type}
-                </p>
-              </div>
+              <p className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+                {employee.full_name}
+              </p>
             </div>
           )}
 
@@ -184,36 +164,41 @@ export function EmployeeShell() {
             className="w-full justify-start text-rose-400 hover:bg-rose-500/10"
           >
             <LogOut className="h-4 w-4" />
-            {loggingOut ? "Signing out..." : "Logout"}
+            {loggingOut ? "Logout ho raha..." : "Logout"}
           </Button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface/80 px-4 backdrop-blur-md lg:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="rounded-lg p-2 text-muted-foreground hover:text-foreground lg:hidden"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <Link to="/employee" className="flex items-center lg:hidden">
+          <div className="flex items-center gap-2.5">
+            {isHome ? (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                className="rounded-lg p-2 text-muted-foreground hover:text-foreground lg:hidden"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            ) : (
+              <Link
+                to="/employee"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-500/40 bg-surface-elevated px-3 text-xs font-semibold text-amber-300 hover:bg-muted"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Home</span>
+              </Link>
+            )}
+            <Link to="/employee" className={`flex items-center lg:hidden ${!isHome ? "hidden sm:flex" : ""}`}>
               <img
                 src={assetUrl("chandan-logo.jpg")}
                 alt="Chandan DJ & Sounds"
                 className="h-9 w-12 rounded-lg border border-amber-500/35 bg-black object-contain p-0.5"
               />
             </Link>
-            <div className="hidden lg:flex items-center gap-2">
-              <Badge variant="purple">Employee Portal</Badge>
-              {employee && (
-                <span className="text-xs text-muted-foreground">
-                  {employee.employee_type}
-                </span>
-              )}
-            </div>
+            <p className="text-sm font-semibold text-foreground truncate">
+              {currentNav?.label ?? (pathname.startsWith("/employee/notifications") ? "Alerts" : pathname.startsWith("/employee/profile") ? "Profile" : "Home")}
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -261,60 +246,21 @@ export function EmployeeShell() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-x-hidden p-3.5 pb-24 sm:p-4 lg:p-6 lg:pb-6">
+        <main className="flex-1 overflow-x-hidden p-3.5 sm:p-4 lg:p-6">
           {needsRulesAcceptance && !isRulesPage ? (
             <div className="mx-auto max-w-lg rounded-2xl border border-amber-500/35 bg-amber-500/10 p-6 text-center space-y-3">
               <ScrollText className="mx-auto h-8 w-8 text-amber-400" />
               <h2 className="text-base font-semibold text-foreground">
-                Rules Acceptance Required (v{currentRulesVersion})
+                Pehle Rules Sign Karo (v{currentRulesVersion})
               </h2>
-              <p className="text-sm text-amber-200">
-                Please read and digitally sign the latest company rules before
-                accessing your dashboard.
-              </p>
               <Link to="/employee/rules?required=1">
-                <Button size="sm">Go to Rules &amp; Agreement</Button>
+                <Button size="sm">Rules Kholo</Button>
               </Link>
             </div>
           ) : (
             <Outlet />
           )}
         </main>
-
-        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 backdrop-blur-lg lg:hidden">
-          <div className="grid h-16 grid-cols-5 items-center px-1">
-            {[
-              { label: "Home", href: "/employee", icon: LayoutDashboard },
-              { label: "Attendance", href: "/employee/attendance", icon: CalendarCheck2 },
-              { label: "Work Logs", href: "/employee/tasks", icon: ClipboardCheck },
-              { label: "Salary", href: "/employee/salary", icon: IndianRupee },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = isActiveRoute(tab.href);
-              const locked = needsRulesAcceptance && tab.href !== "/employee/rules";
-              return (
-                <Link
-                  key={tab.href}
-                  to={locked ? "/employee/rules?required=1" : tab.href}
-                  className={`flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium ${
-                    active ? "text-amber-300 font-semibold" : "text-muted-foreground"
-                  }`}
-                >
-                  <Icon className="h-5 w-5" />
-                  <span className="truncate">{tab.label}</span>
-                </Link>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-muted-foreground"
-            >
-              <Menu className="h-5 w-5" />
-              <span>More</span>
-            </button>
-          </div>
-        </nav>
       </div>
     </div>
   );

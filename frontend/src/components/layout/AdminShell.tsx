@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
+  ArrowLeft,
   BarChart3,
   Bell,
   BookOpen,
   CalendarCheck,
-  CalendarCheck2,
   CalendarClock,
-  ClipboardCheck,
   FileText,
   Fuel,
   HandCoins,
@@ -29,44 +28,32 @@ import { cn } from "@/lib/cn";
 
 const NAV_GROUPS = [
   {
-    title: "Overview",
+    title: "Main",
     items: [
-      { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
-      { label: "Employees", href: "/employees", icon: Users },
-      { label: "Attendance", href: "/attendance", icon: UserCheck },
+      { label: "Home", href: "/admin", icon: LayoutDashboard },
+      { label: "Staff", href: "/employees", icon: Users },
+      { label: "Haaziri", href: "/attendance", icon: UserCheck },
+      { label: "Bookings & Crew", href: "/bookings", icon: CalendarClock },
+      { label: "Team Kaam", href: "/off-season-tasks", icon: Wrench },
     ],
   },
   {
-    title: "Events & Dispatch",
+    title: "Hisaab",
     items: [
-      { label: "Bookings", href: "/bookings", icon: CalendarClock },
-      { label: "Assign Bookings", href: "/assign-bookings", icon: ClipboardCheck },
-      { label: "Off-Season Tasks", href: "/off-season-tasks", icon: Wrench },
-    ],
-  },
-  {
-    title: "Payroll & Allowances",
-    items: [
-      { label: "Advance Payments", href: "/advance-payments", icon: HandCoins },
-      { label: "Salary & Payments", href: "/salary-payments", icon: IndianRupee },
-      { label: "Petrol Allowance", href: "/petrol-allowance", icon: Fuel },
-      { label: "Expenses", href: "/expenses", icon: Receipt },
+      { label: "Advance", href: "/advance-payments", icon: HandCoins },
+      { label: "Salary", href: "/salary-payments", icon: IndianRupee },
+      { label: "Petrol", href: "/petrol-allowance", icon: Fuel },
+      { label: "Kharcha", href: "/expenses", icon: Receipt },
       { label: "Daily Book", href: "/daily-book", icon: BookOpen },
     ],
   },
   {
-    title: "HR & Compliance",
+    title: "Baki",
     items: [
-      { label: "Leave Management", href: "/leave-management", icon: CalendarCheck },
-      { label: "Uniform & Fine", href: "/uniform-fine", icon: ShieldAlert },
-      { label: "Rules & Regulations", href: "/rules-regulations", icon: FileText },
-    ],
-  },
-  {
-    title: "Insights & System",
-    items: [
+      { label: "Chutti", href: "/leave-management", icon: CalendarCheck },
+      { label: "Uniform Fine", href: "/uniform-fine", icon: ShieldAlert },
+      { label: "Rules", href: "/rules-regulations", icon: FileText },
       { label: "Reports", href: "/reports", icon: BarChart3 },
-      { label: "Notifications", href: "/notifications", icon: Bell },
       { label: "Settings", href: "/settings", icon: Settings },
     ],
   },
@@ -78,6 +65,8 @@ export function AdminShell() {
   const { user, unreadNotificationCount, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+
+  const isHome = pathname === "/admin";
 
   const handleLogout = async () => {
     setSigningOut(true);
@@ -103,14 +92,9 @@ export function AdminShell() {
             alt="Chandan DJ & Sounds"
             className="h-10 w-12 rounded-lg border border-amber-500/40 bg-black object-contain p-0.5"
           />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold tracking-tight text-foreground">
-              Chandan DJ &amp; Sounds
-            </p>
-            <p className="truncate text-[11px] font-medium text-amber-400">
-              Staff Management
-            </p>
-          </div>
+          <p className="truncate text-sm font-bold tracking-tight text-foreground">
+            Chandan DJ
+          </p>
         </Link>
         <button
           type="button"
@@ -160,14 +144,9 @@ export function AdminShell() {
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-300">
             {(user?.name ?? "AD").slice(0, 2).toUpperCase()}
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-foreground">
-              {user?.name ?? "Admin"}
-            </p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              System Administrator
-            </p>
-          </div>
+          <p className="truncate text-xs font-semibold text-foreground">
+            {user?.name ?? "Admin"}
+          </p>
         </div>
         <button
           type="button"
@@ -176,7 +155,7 @@ export function AdminShell() {
           className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-rose-400 hover:bg-rose-500/10 cursor-pointer"
         >
           <LogOut className="h-4 w-4" />
-          {signingOut ? "Signing out..." : "Sign Out"}
+          {signingOut ? "Logout ho raha..." : "Logout"}
         </button>
       </div>
     </div>
@@ -202,32 +181,37 @@ export function AdminShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-amber-500/35 bg-surface text-foreground lg:hidden"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <Link to="/admin" className="flex items-center lg:hidden">
+          <div className="flex items-center gap-2.5">
+            {isHome ? (
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-amber-500/35 bg-surface text-foreground lg:hidden"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            ) : (
+              <Link
+                to="/admin"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-500/40 bg-surface px-3 text-xs font-semibold text-amber-300 hover:bg-surface-elevated"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Home</span>
+              </Link>
+            )}
+            <Link to="/admin" className={cn("flex items-center lg:hidden", !isHome && "hidden sm:flex")}>
               <img
                 src={assetUrl("chandan-logo.jpg")}
                 alt="Chandan DJ & Sounds"
                 className="h-9 w-12 rounded-lg border border-amber-500/35 bg-black object-contain p-0.5"
               />
             </Link>
-            <div className="hidden lg:block">
-              <p className="text-sm font-semibold text-foreground">
-                {currentNav?.label ?? "Admin Portal"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Chandan DJ &amp; Sounds — Operations &amp; Crew HRM
-              </p>
-            </div>
+            <p className="text-sm font-semibold text-foreground truncate">
+              {currentNav?.label ?? (pathname.startsWith("/notifications") ? "Alerts" : "Admin")}
+            </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Link
               to="/notifications"
               className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground hover:text-foreground"
@@ -251,49 +235,11 @@ export function AdminShell() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-x-hidden px-3.5 py-4 pb-24 sm:px-6 lg:px-8 lg:py-6 lg:pb-8">
+        <main className="flex-1 overflow-x-hidden px-3.5 py-4 sm:px-6 lg:px-8 lg:py-6">
           <div className="mx-auto w-full max-w-7xl">
             <Outlet />
           </div>
         </main>
-
-        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 backdrop-blur-lg lg:hidden">
-          <div className="grid h-16 grid-cols-5 items-center px-1">
-            {[
-              { label: "Home", href: "/admin", icon: LayoutDashboard },
-              { label: "Accounts", href: "/salary-payments", icon: IndianRupee },
-              { label: "Attendance", href: "/attendance", icon: CalendarCheck2 },
-              { label: "Bookings", href: "/bookings", icon: CalendarClock },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active =
-                tab.href === "/admin"
-                  ? pathname === "/admin"
-                  : pathname.startsWith(tab.href);
-              return (
-                <Link
-                  key={tab.href}
-                  to={tab.href}
-                  className={cn(
-                    "flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium",
-                    active ? "text-amber-300" : "text-muted-foreground"
-                  )}
-                >
-                  <Icon className="h-5 w-5" />
-                  <span className="truncate">{tab.label}</span>
-                </Link>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium text-muted-foreground"
-            >
-              <Menu className="h-5 w-5" />
-              <span>More</span>
-            </button>
-          </div>
-        </nav>
       </div>
     </div>
   );

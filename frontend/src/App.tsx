@@ -9,7 +9,6 @@ import { EmployeesPage } from "@/pages/admin/EmployeesPage";
 import { EmployeeFullProfilePage } from "@/pages/admin/EmployeeFullProfilePage";
 import { AttendancePage } from "@/pages/admin/AttendancePage";
 import { BookingsPage } from "@/pages/admin/BookingsPage";
-import { AssignBookingsPage } from "@/pages/admin/AssignBookingsPage";
 import { AdvancePaymentsPage } from "@/pages/admin/AdvancePaymentsPage";
 import { SalaryPaymentsPage } from "@/pages/admin/SalaryPaymentsPage";
 import { PetrolAllowancePage } from "@/pages/admin/PetrolAllowancePage";
@@ -103,7 +102,7 @@ export default function App() {
             <Route path="/employees/:id" element={<EmployeeFullProfilePage />} />
             <Route path="/attendance" element={<AttendancePage />} />
             <Route path="/bookings" element={<BookingsPage />} />
-            <Route path="/assign-bookings" element={<AssignBookingsPage />} />
+            <Route path="/assign-bookings" element={<Navigate to="/bookings" replace />} />
             <Route path="/off-season-tasks" element={<OffSeasonTasksPage />} />
             <Route path="/advance-payments" element={<AdvancePaymentsPage />} />
             <Route path="/salary-payments" element={<SalaryPaymentsPage />} />

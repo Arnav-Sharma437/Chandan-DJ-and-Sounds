@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
-  Bell,
   Calendar,
   CalendarCheck2,
   CalendarPlus,
@@ -27,7 +26,7 @@ import type { DbAdvancePayment, DbEmployeeExpense, DbSalaryPayment } from "@/typ
 import type { DbLeaveRequest, DbPetrolAllowance, DbUniformFine } from "@/types/operations";
 
 export function EmployeeDashboardPage() {
-  const { employee, unreadNotificationCount } = useAuth();
+  const { employee } = useAuth();
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const currentMonth = useMemo(() => today.slice(0, 7), [today]);
 
@@ -99,12 +98,11 @@ export function EmployeeDashboardPage() {
   });
 
   const menuRows = [
-    { label: "Leave Request", href: "/employee/leaves", icon: CalendarPlus, badge: pendingLeaves > 0 ? `${pendingLeaves} Pending` : undefined },
-    { label: "Team Tasks", href: "/employee/tasks", icon: ClipboardCheck, badge: openTasks > 0 ? `${openTasks} Open` : undefined },
-    { label: "Today & Upcoming Bookings", href: "/employee/bookings", icon: Calendar, badge: bookings.filter((b) => b.event_date >= today).length || undefined },
-    { label: "Notifications", href: "/employee/notifications", icon: Bell, badge: unreadNotificationCount > 0 ? `${unreadNotificationCount} New` : undefined },
-    { label: "Rules and Regulations", href: "/employee/rules", icon: ScrollText },
-    { label: "My Profile", href: "/employee/profile", icon: User, badge: !employee.photo_url ? "Upload Photo" : undefined },
+    { label: "Chutti Mango", href: "/employee/leaves", icon: CalendarPlus, badge: pendingLeaves > 0 ? `${pendingLeaves}` : undefined },
+    { label: "Team Kaam", href: "/employee/tasks", icon: ClipboardCheck, badge: openTasks > 0 ? `${openTasks}` : undefined },
+    { label: "Meri Bookings", href: "/employee/bookings", icon: Calendar, badge: bookings.filter((b) => b.event_date >= today).length || undefined },
+    { label: "Rules", href: "/employee/rules", icon: ScrollText },
+    { label: "Meri Profile", href: "/employee/profile", icon: User, badge: !employee.photo_url ? "Photo Lagao" : undefined },
   ];
 
   return (
@@ -118,14 +116,11 @@ export function EmployeeDashboardPage() {
               {employee.full_name.slice(0, 2).toUpperCase()}
             </div>
           )}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-lg font-bold text-white">Welcome, {employee.full_name.split(" ")[0]}</h1>
-              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${employee.status === "Active" ? "bg-emerald-500 text-zinc-950" : "bg-rose-600 text-white"}`}>
-                {employee.status}
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">Employee Dashboard &bull; {employee.employee_type}</p>
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <h1 className="truncate text-lg font-bold text-white">Namaste, {employee.full_name.split(" ")[0]}</h1>
+            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${employee.status === "Active" ? "bg-emerald-500 text-zinc-950" : "bg-rose-600 text-white"}`}>
+              {employee.status}
+            </span>
           </div>
         </div>
       </div>
@@ -133,19 +128,19 @@ export function EmployeeDashboardPage() {
       <div className="grid grid-cols-3 items-center gap-2 rounded-2xl border border-amber-500/40 bg-surface/95 px-4 py-3.5">
         <div className="flex items-center gap-2">
           <Calendar className="h-5 w-5 text-amber-400 shrink-0" />
-          <span className="text-xs font-medium text-white">Monthly Working Days</span>
+          <span className="text-xs font-medium text-white">Kaam ke Din</span>
         </div>
         <div className="text-center border-x border-amber-500/20 px-2">
           <p className="text-base font-bold text-amber-300">{workingDays} / 26</p>
-          <p className="text-[11px] text-muted-foreground">Total Days</p>
+          <p className="text-[11px] text-muted-foreground">Total</p>
         </div>
         <div className="flex items-center justify-around text-center">
           <div>
-            <p className="text-[11px] text-amber-300">Day</p>
+            <p className="text-[11px] text-amber-300">Din</p>
             <p className="text-base font-bold text-white">{dayShifts}</p>
           </div>
           <div>
-            <p className="text-[11px] text-amber-300">Night</p>
+            <p className="text-[11px] text-amber-300">Raat</p>
             <p className="text-base font-bold text-white">{nightShifts}</p>
           </div>
         </div>
@@ -154,11 +149,11 @@ export function EmployeeDashboardPage() {
       <div className="grid grid-cols-2 gap-3">
         <Link to="/employee/attendance" className="flex items-center gap-3 rounded-2xl border border-amber-500/40 bg-surface/95 p-3.5">
           <Sun className="h-6 w-6 text-amber-400" />
-          <div><p className="text-xs text-muted-foreground">Day Shift</p><p className="text-xl font-bold text-white">{dayShifts}</p></div>
+          <div><p className="text-xs text-muted-foreground">Din Shift</p><p className="text-xl font-bold text-white">{dayShifts}</p></div>
         </Link>
         <Link to="/employee/attendance" className="flex items-center gap-3 rounded-2xl border border-amber-500/40 bg-surface/95 p-3.5">
           <Moon className="h-6 w-6 text-amber-400" />
-          <div><p className="text-xs text-muted-foreground">Night Shift</p><p className="text-xl font-bold text-white">{nightShifts}</p></div>
+          <div><p className="text-xs text-muted-foreground">Raat Shift</p><p className="text-xl font-bold text-white">{nightShifts}</p></div>
         </Link>
       </div>
 
@@ -180,7 +175,7 @@ export function EmployeeDashboardPage() {
         </Link>
         <Link to="/employee/expenses" className="flex flex-col items-center rounded-xl border border-emerald-500/40 bg-surface/95 p-2.5 text-center">
           <Receipt className="h-5 w-5 text-emerald-400" />
-          <span className="mt-1 text-[11px] text-muted-foreground">Expenses</span>
+          <span className="mt-1 text-[11px] text-muted-foreground">Kharcha</span>
           <span className="text-xs font-bold text-white">{formatINR(expensesTotal)}</span>
         </Link>
         <Link to="/employee/fines" className="flex flex-col items-center rounded-xl border border-rose-500/45 bg-surface/95 p-2.5 text-center">
@@ -193,7 +188,7 @@ export function EmployeeDashboardPage() {
       <Link to="/employee/attendance" className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 px-4 py-3.5 text-zinc-950 font-bold shadow-lg">
         <div className="flex items-center gap-3">
           <CalendarCheck2 className="h-6 w-6" />
-          <span className="border-l border-zinc-950/30 pl-3 text-base">Mark Attendance</span>
+          <span className="border-l border-zinc-950/30 pl-3 text-base">Haaziri Lagao</span>
         </div>
         <ChevronRight className="h-5 w-5" />
       </Link>

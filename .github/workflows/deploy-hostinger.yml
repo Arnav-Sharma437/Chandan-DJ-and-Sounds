@@ -1,0 +1,162 @@
+name: Deploy Chandan DJ & Sounds to Hostinger
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hostinger-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build Frontend & Test Laravel
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build React + Vite frontend for /dev/chandan-dj/
+        working-directory: frontend
+        env:
+          VITE_BASE_PATH: /dev/chandan-dj/
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Copy frontend build into backend/public
+        run: |
+          rm -rf backend/public/assets
+          rm -f backend/public/index.html backend/public/chandan-logo.jpg backend/public/favicon.svg backend/public/icons.svg
+          cp -r frontend/dist/* backend/public/
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, pdo, pdo_sqlite, pdo_mysql, xml, ctype, json, fileinfo
+          coverage: none
+
+      - name: Install Composer dependencies & run Laravel tests
+        working-directory: backend
+        run: |
+          composer install --optimize-autoloader --no-interaction
+          cp .env.example .env
+          sed -i 's/^DB_CONNECTION=.*/DB_CONNECTION=sqlite/' .env
+          sed -i '/^DB_HOST=/d;/^DB_PORT=/d;/^DB_DATABASE=/d;/^DB_USERNAME=/d;/^DB_PASSWORD=/d' .env
+          touch database/database.sqlite
+          php artisan key:generate --force
+          php artisan test
+
+      - name: Prepare clean deployment artifact
+        run: |
+          rm -f backend/.env backend/database/database.sqlite
+          rm -rf backend/vendor backend/tests backend/.phpunit.cache
+          mkdir -p deploy-artifact
+          rsync -a --exclude='.git' backend/ deploy-artifact/
+
+      - name: Upload deployment artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chandan-dj-hostinger-package
+          path: deploy-artifact/
+          include-hidden-files: true
+          retention-days: 3
+
+  deploy-hostinger:
+    name: Deploy to Hostinger (public_html/dev/chandan-dj/)
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate Hostinger SSH secrets
+        id: check_secrets
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_HOST }}
+          SSH_USER: ${{ secrets.HOSTINGER_USER }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          TARGET_DIR: ${{ secrets.HOSTINGER_TARGET_DIR }}
+        run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSH_KEY" ] || [ -z "$TARGET_DIR" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Hostinger SSH secrets are not configured yet. Skipping deployment until secrets are added."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download deployment artifact
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: chandan-dj-hostinger-package
+          path: deploy-package/
+
+      - name: Configure SSH key
+        if: steps.check_secrets.outputs.ready == 'true'
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_HOST }}
+          SSH_PORT: ${{ secrets.HOSTINGER_PORT }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/hostinger_deploy
+          chmod 600 ~/.ssh/hostinger_deploy
+          PORT="${SSH_PORT:-65002}"
+          ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Rsync files to Hostinger target directory
+        if: steps.check_secrets.outputs.ready == 'true'
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_HOST }}
+          SSH_USER: ${{ secrets.HOSTINGER_USER }}
+          SSH_PORT: ${{ secrets.HOSTINGER_PORT }}
+          TARGET_DIR: ${{ secrets.HOSTINGER_TARGET_DIR }}
+        run: |
+          PORT="${SSH_PORT:-65002}"
+          rsync -az --delete \
+            --exclude='.env' \
+            --exclude='storage/' \
+            --exclude='vendor/' \
+            --exclude='public/storage' \
+            --exclude='database/database.sqlite' \
+            -e "ssh -p $PORT -i ~/.ssh/hostinger_deploy -o StrictHostKeyChecking=accept-new" \
+            deploy-package/ "${SSH_USER}@${SSH_HOST}:${TARGET_DIR%/}/"
+
+      - name: Install Composer dependencies & refresh caches on Hostinger (no migrations)
+        if: steps.check_secrets.outputs.ready == 'true'
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_HOST }}
+          SSH_USER: ${{ secrets.HOSTINGER_USER }}
+          SSH_PORT: ${{ secrets.HOSTINGER_PORT }}
+          TARGET_DIR: ${{ secrets.HOSTINGER_TARGET_DIR }}
+        run: |
+          PORT="${SSH_PORT:-65002}"
+          ssh -p "$PORT" -i ~/.ssh/hostinger_deploy -o StrictHostKeyChecking=accept-new "${SSH_USER}@${SSH_HOST}" "
+            set -e
+            cd '${TARGET_DIR%/}'
+            mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+            composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
+            php artisan package:discover --ansi
+            ln -sfn ../storage/app/public public/storage
+            chmod -R 775 storage bootstrap/cache
+            if [ -f .env ]; then
+              php artisan config:clear
+              php artisan route:clear
+              php artisan view:clear
+            fi
+          "
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/hostinger_deploy

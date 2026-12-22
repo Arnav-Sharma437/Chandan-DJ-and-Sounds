@@ -281,9 +281,19 @@ export function EmployeeFullProfileClient({
   const totalFines = fines
     .filter((f) => f.status !== "Waived")
     .reduce((sum, f) => sum + Number(f.amount ?? 0), 0);
-  const totalPetrol = petrol
-    .filter((p) => p.is_qualifying_day && p.brought_bike)
-    .reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
+  const petrolDatesSet = new Set(petrol.map((p) => p.allowance_date));
+  const extraBikeDaysPetrol =
+    attendance.filter(
+      (a) =>
+        a.bike_brought &&
+        a.status !== "Absent" &&
+        !petrolDatesSet.has(a.attendance_date)
+    ).length * 40;
+  const totalPetrol =
+    petrol
+      .filter((p) => p.is_qualifying_day && p.brought_bike)
+      .reduce((sum, p) => sum + Number(p.amount ?? 0), 0) +
+    extraBikeDaysPetrol;
   const totalApprovedExpenses = expenses
     .filter((e) => e.status === "Approved")
     .reduce((sum, e) => sum + Number(e.amount ?? 0), 0);
@@ -309,14 +319,23 @@ export function EmployeeFullProfileClient({
   const currentMonthNight = salaries
     .filter((s) => s.salary_month.startsWith(currentMonthStr))
     .reduce((sum, s) => sum + Number(s.night_duty_payment ?? 0), 0);
-  const currentMonthPetrol = petrol
-    .filter(
-      (p) =>
-        p.allowance_date.startsWith(currentMonthStr) &&
-        p.is_qualifying_day &&
-        p.brought_bike
-    )
-    .reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
+  const currentMonthExtraBikePetrol =
+    currentMonthAtt.filter(
+      (a) =>
+        a.bike_brought &&
+        a.status !== "Absent" &&
+        !petrolDatesSet.has(a.attendance_date)
+    ).length * 40;
+  const currentMonthPetrol =
+    petrol
+      .filter(
+        (p) =>
+          p.allowance_date.startsWith(currentMonthStr) &&
+          p.is_qualifying_day &&
+          p.brought_bike
+      )
+      .reduce((sum, p) => sum + Number(p.amount ?? 0), 0) +
+    currentMonthExtraBikePetrol;
   const currentMonthFines = fines
     .filter(
       (f) => f.fine_date.startsWith(currentMonthStr) && f.status !== "Waived"

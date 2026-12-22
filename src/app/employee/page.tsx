@@ -84,7 +84,7 @@ function EmployeeDashboardHomeContent() {
           .eq("employee_id", employee.id),
         supabase
           .from("petrol_allowances")
-          .select("amount, brought_bike, is_qualifying_day")
+          .select("allowance_date, amount, brought_bike, is_qualifying_day")
           .eq("employee_id", employee.id)
           .gte("allowance_date", monthStart),
         supabase
@@ -108,18 +108,32 @@ function EmployeeDashboardHomeContent() {
 
       if (cancelled) return;
 
-      setAttendance((attRes.data ?? []) as DbAttendanceRecord[]);
+      const attData = (attRes.data ?? []) as DbAttendanceRecord[];
+      const petData = (petRes.data ?? []) as Array<{
+        allowance_date?: string;
+        amount: number;
+        brought_bike: boolean;
+        is_qualifying_day: boolean;
+      }>;
+      const petDateSet = new Set(
+        petData.map((p) => p.allowance_date).filter(Boolean)
+      );
+      const extraBikePetrol =
+        attData.filter(
+          (a) =>
+            a.bike_brought &&
+            a.status !== "Absent" &&
+            !petDateSet.has(a.attendance_date)
+        ).length * 40;
+
+      setAttendance(attData);
       setBookings(bookingList);
       setSalary((salaryRes.data ?? null) as DbSalaryPayment | null);
       setAdvances((advRes.data ?? []) as DbAdvancePayment[]);
       setPetrolTotal(
-        ((petRes.data ?? []) as Array<{
-          amount: number;
-          brought_bike: boolean;
-          is_qualifying_day: boolean;
-        }>)
+        petData
           .filter((p) => p.is_qualifying_day && p.brought_bike)
-          .reduce((sum, p) => sum + Number(p.amount ?? 0), 0)
+          .reduce((sum, p) => sum + Number(p.amount ?? 0), 0) + extraBikePetrol
       );
       setExpensesTotal(
         ((expRes.data ?? []) as Array<{ amount: number }>).reduce(

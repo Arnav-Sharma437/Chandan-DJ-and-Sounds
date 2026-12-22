@@ -66,3 +66,73 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Premium Black & Gold Glossy Card System */
+.dj-card {
+  background: linear-gradient(180deg, #101925 0%, #090d14 55%, #05070a 100%);
+  border: 1.5px solid rgba(250, 204, 21, 0.72);
+  box-shadow:
+    0 0 18px rgba(250, 204, 21, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(250, 204, 21, 0.15);
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.dj-card:hover {
+  border-color: rgba(253, 224, 71, 0.98);
+  box-shadow:
+    0 0 24px rgba(250, 204, 21, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.dj-card-green {
+  background: linear-gradient(180deg, #0b1f18 0%, #06120e 60%, #040907 100%);
+  border: 1.5px solid rgba(52, 211, 153, 0.78);
+  box-shadow:
+    0 0 18px rgba(16, 185, 129, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.dj-card-red {
+  background: linear-gradient(180deg, #240d14 0%, #13070b 60%, #090406 100%);
+  border: 1.5px solid rgba(251, 113, 133, 0.78);
+  box-shadow:
+    0 0 18px rgba(244, 63, 94, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.dj-pill {
+  background: linear-gradient(180deg, #101925 0%, #080c12 52%, #05070a 100%);
+  border: 1.5px solid rgba(250, 204, 21, 0.72);
+  box-shadow:
+    0 0 14px rgba(250, 204, 21, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.dj-pill:hover {
+  border-color: rgba(253, 224, 71, 0.98);
+  box-shadow:
+    0 0 22px rgba(250, 204, 21, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.dj-gold-btn {
+  background: linear-gradient(90deg, #ffe04d 0%, #facc15 50%, #eab308 100%);
+  border: 1.5px solid #fef08a;
+  color: #09090b;
+  box-shadow:
+    0 6px 26px rgba(250, 204, 21, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.dj-gold-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.dj-gold-line {
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(250, 204, 21, 0.95) 25%, #fef08a 50%, rgba(250, 204, 21, 0.95) 75%, transparent 100%);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.65);
+}

@@ -24,16 +24,9 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, assetUrl } from "@/lib/api";
 import { formatINR } from "@/lib/format";
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui";
+import { Badge, Button, CardContent, CardHeader, CardTitle } from "@/components/ui";
 
 interface DashboardResponse {
   total_employees: number;
@@ -96,42 +89,57 @@ export function AdminDashboardPage() {
   }, [load]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold tracking-tight text-white">Home</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void load()}
-            disabled={loading}
-            className="rounded-full"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-          <Link to="/bookings">
-            <Button size="sm" className="rounded-full">
-              <CalendarClock className="h-3.5 w-3.5" />
-              Bookings &amp; Crew
-            </Button>
-          </Link>
+    <div className="mx-auto max-w-4xl space-y-4">
+      {/* Top glossy gold wave hero banner */}
+      <div className="relative overflow-hidden rounded-3xl border border-yellow-400/40 bg-gradient-to-b from-[#0b111a] via-[#07090e] to-black px-4 pt-3 pb-4">
+        <div className="flex flex-col items-center justify-center">
+          <img
+            src={assetUrl("chandan-logo.jpg")}
+            alt="Chandan DJ & Sounds"
+            className="h-14 w-auto object-contain sm:h-16"
+          />
+        </div>
+        <div className="dj-gold-line mt-2.5 w-full rounded-full" />
+
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <h1 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+            Admin Home
+          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void load()}
+              disabled={loading}
+              className="dj-pill inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold text-white cursor-pointer"
+            >
+              <RefreshCw className={`h-4 w-4 stroke-[2.4] text-yellow-400 ${loading ? "animate-spin" : ""}`} />
+              <span>Refresh</span>
+            </button>
+            <Link
+              to="/bookings"
+              className="dj-gold-btn inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold"
+            >
+              <CalendarClock className="h-4 w-4 stroke-[2.4]" />
+              <span>Bookings &amp; Crew</span>
+            </Link>
+          </div>
         </div>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-300">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-rose-500/50 bg-rose-500/10 p-3.5 text-sm text-rose-300">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
       )}
 
       {loading || !data ? (
-        <div className="flex items-center justify-center rounded-2xl border border-amber-500/30 bg-surface/95 py-20 text-sm text-muted-foreground">
+        <div className="dj-card flex items-center justify-center rounded-2xl py-20 text-sm font-medium text-yellow-200/80">
           Load ho raha hai...
         </div>
       ) : (
         <>
+          {/* 4-column glossy gold grid matching mockup */}
           <section className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
             {MODULE_TILES.map((tile) => {
               const Icon = tile.icon;
@@ -139,159 +147,176 @@ export function AdminDashboardPage() {
                 <Link
                   key={tile.href}
                   to={tile.href}
-                  className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-amber-500/35 bg-surface/95 p-3 text-center transition-all hover:border-amber-400 hover:bg-surface-elevated"
+                  className="dj-card flex flex-col items-center justify-center gap-2 rounded-2xl px-2 py-4 text-center"
                 >
-                  <Icon className="h-6 w-6 text-amber-400" />
-                  <span className="text-xs font-medium text-white">{tile.label}</span>
+                  <Icon className="h-8 w-8 stroke-[2.3] text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.45)]" />
+                  <span className="text-xs font-bold tracking-wide text-white">
+                    {tile.label}
+                  </span>
                 </Link>
               );
             })}
           </section>
 
+          {/* Glossy full-width pill action rows */}
           <section className="space-y-2.5">
             <Link
               to="/bookings"
-              className="flex items-center justify-between rounded-2xl border border-amber-500/45 bg-surface/95 px-4 py-3 hover:border-amber-400"
+              className="dj-pill flex items-center justify-between rounded-2xl px-4 py-3.5"
             >
-              <div className="flex items-center gap-3">
-                <CalendarClock className="h-5 w-5 text-amber-400" />
-                <span className="border-l border-amber-500/25 pl-3 text-sm font-semibold text-white">
+              <div className="flex items-center gap-3.5">
+                <CalendarClock className="h-7 w-7 stroke-[2.3] text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.45)]" />
+                <span className="border-l border-yellow-400/40 pl-3.5 text-sm font-extrabold text-white sm:text-base">
                   Bookings &amp; Crew
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="purple">{data.upcoming_bookings.length}</Badge>
-                <ChevronRight className="h-4 w-4 text-amber-400" />
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-full bg-yellow-400 px-2.5 py-0.5 text-xs font-extrabold text-zinc-950">
+                  {data.upcoming_bookings.length}
+                </span>
+                <ChevronRight className="h-5 w-5 stroke-[2.8] text-yellow-400" />
               </div>
             </Link>
+
             <Link
               to="/rules-regulations"
-              className="flex items-center justify-between rounded-2xl border border-amber-500/35 bg-surface/95 px-4 py-3 hover:border-amber-400"
+              className="dj-pill flex items-center justify-between rounded-2xl px-4 py-3.5"
             >
-              <div className="flex items-center gap-3">
-                <ScrollText className="h-5 w-5 text-amber-400" />
-                <span className="border-l border-amber-500/25 pl-3 text-sm font-semibold text-white">
+              <div className="flex items-center gap-3.5">
+                <ScrollText className="h-7 w-7 stroke-[2.3] text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.45)]" />
+                <span className="border-l border-yellow-400/40 pl-3.5 text-sm font-extrabold text-white sm:text-base">
                   Rules
                 </span>
               </div>
-              <ChevronRight className="h-4 w-4 text-amber-400" />
+              <ChevronRight className="h-5 w-5 stroke-[2.8] text-yellow-400" />
             </Link>
           </section>
 
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {/* 4 Bold KPI cards with gold / green / red glowing borders */}
+          <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <Link
               to="/employees"
-              className="flex flex-col items-center justify-center rounded-2xl border border-amber-500/40 bg-surface/95 p-4 text-center"
+              className="dj-card flex flex-col items-center justify-center rounded-2xl px-2 py-4 text-center"
             >
-              <Users className="h-6 w-6 text-amber-400" />
-              <p className="mt-1.5 text-xs text-muted-foreground">Total Staff</p>
-              <p className="mt-0.5 text-2xl font-bold text-white">{data.total_employees}</p>
+              <Users className="h-8 w-8 stroke-[2.3] text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.45)]" />
+              <p className="mt-1.5 text-xs font-semibold text-zinc-200">Total Staff</p>
+              <p className="mt-0.5 text-3xl font-extrabold text-white">{data.total_employees}</p>
             </Link>
+
             <Link
               to="/attendance"
-              className="flex flex-col items-center justify-center rounded-2xl border border-emerald-500/50 bg-emerald-500/5 p-4 text-center"
+              className="dj-card-green flex flex-col items-center justify-center rounded-2xl px-2 py-4 text-center"
             >
-              <UserCheck className="h-6 w-6 text-emerald-400" />
-              <p className="mt-1.5 text-xs text-emerald-300">Aaj Present</p>
-              <p className="mt-0.5 text-2xl font-bold text-white">{data.present_today}</p>
+              <UserCheck className="h-8 w-8 stroke-[2.4] text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
+              <p className="mt-1.5 text-xs font-semibold text-emerald-300">Aaj Present</p>
+              <p className="mt-0.5 text-3xl font-extrabold text-white">{data.present_today}</p>
             </Link>
+
             <Link
               to="/attendance"
-              className="flex flex-col items-center justify-center rounded-2xl border border-rose-500/50 bg-rose-500/5 p-4 text-center"
+              className="dj-card-red flex flex-col items-center justify-center rounded-2xl px-2 py-4 text-center"
             >
-              <UserX className="h-6 w-6 text-rose-400" />
-              <p className="mt-1.5 text-xs text-rose-300">Aaj Absent</p>
-              <p className="mt-0.5 text-2xl font-bold text-white">{data.absent_today}</p>
+              <UserX className="h-8 w-8 stroke-[2.4] text-rose-400 drop-shadow-[0_0_8px_rgba(251,113,133,0.5)]" />
+              <p className="mt-1.5 text-xs font-semibold text-rose-300">Aaj Absent</p>
+              <p className="mt-0.5 text-3xl font-extrabold text-white">{data.absent_today}</p>
             </Link>
+
             <Link
               to="/bookings"
-              className="flex flex-col items-center justify-center rounded-2xl border border-amber-500/40 bg-surface/95 p-4 text-center"
+              className="dj-card flex flex-col items-center justify-center rounded-2xl px-2 py-4 text-center"
             >
-              <CalendarCheck className="h-6 w-6 text-amber-400" />
-              <p className="mt-1.5 text-xs text-muted-foreground">Bookings</p>
-              <p className="mt-0.5 text-2xl font-bold text-white">{data.upcoming_bookings.length}</p>
+              <CalendarCheck className="h-8 w-8 stroke-[2.3] text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.45)]" />
+              <p className="mt-1.5 text-xs font-semibold text-zinc-200">Bookings</p>
+              <p className="mt-0.5 text-3xl font-extrabold text-white">{data.upcoming_bookings.length}</p>
             </Link>
           </section>
 
-          <section className="space-y-2.5">
-            <h2 className="text-sm font-bold text-white">Jaldi Add Karo</h2>
+          {/* Quick Add section with glowing gold rule */}
+          <section className="space-y-3">
+            <div className="flex items-center gap-3">
+              <h2 className="shrink-0 text-sm font-extrabold tracking-wide text-white">
+                Jaldi Add Karo
+              </h2>
+              <div className="dj-gold-line flex-1 rounded-full" />
+            </div>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <Link to="/bookings" className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-amber-500/40 bg-surface/95 p-3.5 text-center">
-                <CalendarPlus className="h-5 w-5 text-amber-400" />
-                <span className="text-xs font-medium text-white">Add Booking</span>
+              <Link to="/bookings" className="dj-card flex flex-col items-center justify-center gap-2 rounded-2xl p-3.5 text-center">
+                <CalendarPlus className="h-7 w-7 stroke-[2.3] text-yellow-400" />
+                <span className="text-xs font-bold text-white">Add Booking</span>
               </Link>
-              <Link to="/employees" className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-amber-500/40 bg-surface/95 p-3.5 text-center">
-                <UserPlus className="h-5 w-5 text-amber-400" />
-                <span className="text-xs font-medium text-white">Add Staff</span>
+              <Link to="/employees" className="dj-card flex flex-col items-center justify-center gap-2 rounded-2xl p-3.5 text-center">
+                <UserPlus className="h-7 w-7 stroke-[2.3] text-yellow-400" />
+                <span className="text-xs font-bold text-white">Add Staff</span>
               </Link>
-              <Link to="/off-season-tasks" className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-amber-500/40 bg-surface/95 p-3.5 text-center">
-                <ClipboardCheck className="h-5 w-5 text-amber-400" />
-                <span className="text-xs font-medium text-white">Add Kaam</span>
+              <Link to="/off-season-tasks" className="dj-card flex flex-col items-center justify-center gap-2 rounded-2xl p-3.5 text-center">
+                <ClipboardCheck className="h-7 w-7 stroke-[2.3] text-yellow-400" />
+                <span className="text-xs font-bold text-white">Add Kaam</span>
               </Link>
-              <Link to="/daily-book" className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-amber-500/40 bg-surface/95 p-3.5 text-center">
-                <BookOpen className="h-5 w-5 text-amber-400" />
-                <span className="text-xs font-medium text-white">Daily Book</span>
+              <Link to="/daily-book" className="dj-card flex flex-col items-center justify-center gap-2 rounded-2xl p-3.5 text-center">
+                <BookOpen className="h-7 w-7 stroke-[2.3] text-yellow-400" />
+                <span className="text-xs font-bold text-white">Daily Book</span>
               </Link>
             </div>
           </section>
 
-          <section className="grid gap-5 lg:grid-cols-2">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>7 Din ki Haaziri</CardTitle>
+          {/* 7-day Haaziri & Pending Kaam */}
+          <section className="grid gap-4 lg:grid-cols-2">
+            <div className="dj-card rounded-2xl">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-extrabold text-white">7 Din ki Haaziri</CardTitle>
                 <Link to="/attendance">
-                  <Button variant="ghost" size="sm">
+                  <Button variant="ghost" size="sm" className="text-yellow-400 hover:text-yellow-300">
                     Dekho <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 </Link>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-7 gap-2 pt-2">
+                <div className="grid grid-cols-7 gap-2 pt-1">
                   {data.weekly_overview.map((item, idx) => {
                     const total = item.present + item.absent;
                     const pct = total > 0 ? Math.round((item.present / total) * 100) : 0;
                     return (
-                      <div key={`${item.day}-${idx}`} className="flex flex-col items-center gap-2">
-                        <div className="flex h-28 w-full max-w-[38px] flex-col justify-end overflow-hidden rounded-lg border border-amber-500/30 bg-surface-elevated p-1">
+                      <div key={`${item.day}-${idx}`} className="flex flex-col items-center gap-1.5">
+                        <div className="flex h-24 w-full max-w-[36px] flex-col justify-end overflow-hidden rounded-lg border border-yellow-400/40 bg-black/60 p-1">
                           <div className="w-full rounded bg-gradient-to-t from-amber-500 to-yellow-300" style={{ height: `${pct}%` }} />
                         </div>
-                        <p className="text-xs font-semibold text-white">{item.day}</p>
-                        <p className="text-[11px] text-muted-foreground">{item.present}/{total}</p>
+                        <p className="text-[11px] font-bold text-white">{item.day}</p>
+                        <p className="text-[10px] text-zinc-400">{item.present}/{total}</p>
                       </div>
                     );
                   })}
                 </div>
               </CardContent>
-            </Card>
+            </div>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Pending Kaam ({data.pending_leaves.length})</CardTitle>
+            <div className="dj-card rounded-2xl">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-extrabold text-white">Pending Kaam ({data.pending_leaves.length})</CardTitle>
                 <Link to="/salary-payments">
-                  <Button variant="ghost" size="sm">
+                  <Button variant="ghost" size="sm" className="text-yellow-400 hover:text-yellow-300">
                     Salary <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 </Link>
               </CardHeader>
               <CardContent className="space-y-2.5">
                 {data.pending_leaves.length === 0 && data.pending_salaries.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">Sab clear hai.</p>
+                  <p className="text-xs font-medium text-emerald-300">Sab clear hai.</p>
                 ) : (
                   <>
                     {data.pending_leaves.map((lv) => (
-                      <Link key={lv.id} to="/leave-management" className="flex items-center justify-between rounded-lg border border-amber-500/25 bg-surface-elevated p-3 text-xs">
+                      <Link key={lv.id} to="/leave-management" className="flex items-center justify-between rounded-xl border border-yellow-400/40 bg-black/50 p-3 text-xs">
                         <div>
-                          <p className="font-semibold text-white">{lv.employee?.full_name ?? "Staff"} — {lv.leave_type}</p>
-                          <p className="text-muted-foreground">{lv.from_date} ({lv.days_count} din)</p>
+                          <p className="font-bold text-white">{lv.employee?.full_name ?? "Staff"} — {lv.leave_type}</p>
+                          <p className="text-zinc-400">{lv.from_date} ({lv.days_count} din)</p>
                         </div>
                         <Badge variant="warning">Chutti</Badge>
                       </Link>
                     ))}
                     {data.pending_salaries.map((sal) => (
-                      <Link key={sal.id} to="/salary-payments" className="flex items-center justify-between rounded-lg border border-rose-500/30 bg-surface-elevated p-3 text-xs">
+                      <Link key={sal.id} to="/salary-payments" className="flex items-center justify-between rounded-xl border border-rose-500/45 bg-black/50 p-3 text-xs">
                         <div>
-                          <p className="font-semibold text-white">{sal.employee?.full_name ?? "Staff"} — {sal.salary_month.slice(0, 7)}</p>
-                          <p className="text-muted-foreground">Baki: {formatINR(Number(sal.pending_amount))}</p>
+                          <p className="font-bold text-white">{sal.employee?.full_name ?? "Staff"} — {sal.salary_month.slice(0, 7)}</p>
+                          <p className="text-zinc-400">Baki: {formatINR(Number(sal.pending_amount))}</p>
                         </div>
                         <Badge variant="danger">{sal.status}</Badge>
                       </Link>
@@ -299,8 +324,10 @@ export function AdminDashboardPage() {
                   </>
                 )}
               </CardContent>
-            </Card>
+            </div>
           </section>
+
+          <div className="dj-gold-line w-full rounded-full opacity-70" />
         </>
       )}
     </div>

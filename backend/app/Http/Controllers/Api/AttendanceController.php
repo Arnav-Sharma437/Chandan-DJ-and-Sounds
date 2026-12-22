@@ -15,7 +15,7 @@ class AttendanceController extends Controller
 {
     public function __construct(private readonly PayrollSyncService $payrollSync) {}
 
-    private function computeDailyEarning(Employee $emp, string $status, string $workMode): float
+    private function computeDailyEarning(Employee $emp, string $status, string $workMode, string $dutySlot = 'Day'): float
     {
         if ($emp->employee_type !== 'Daily Wages' || $status === 'Absent') {
             return 0.0;
@@ -24,7 +24,10 @@ class AttendanceController extends Controller
             ? (float) ($emp->non_operational_daily_wage ?? $emp->daily_wage ?? 0)
             : (float) ($emp->daily_wage ?? 0);
 
-        return $status === 'Half Day' ? round($rate * 0.5, 2) : $rate;
+        $weight = $status === 'Half Day' ? 0.5 : 1.0;
+        $slotMultiplier = $dutySlot === 'Day + Night' ? 2.0 : 1.0;
+
+        return round($rate * $weight * $slotMultiplier, 2);
     }
 
     public function index(Request $request): JsonResponse
@@ -80,7 +83,7 @@ class AttendanceController extends Controller
 
         $emp = Employee::findOrFail($validated['employee_id']);
         $workMode = $validated['work_mode'] ?? 'Operational';
-        $earning = $this->computeDailyEarning($emp, $validated['status'], $workMode);
+        $earning = $this->computeDailyEarning($emp, $validated['status'], $workMode, $validated['duty_slot']);
 
         $record = AttendanceRecord::create([
             'employee_id' => $emp->id,
@@ -119,11 +122,12 @@ class AttendanceController extends Controller
 
         $emp = Employee::findOrFail($record->employee_id);
         $workMode = $validated['work_mode'] ?? $record->work_mode;
-        $earning = $this->computeDailyEarning($emp, $validated['status'], $workMode);
+        $dutySlot = $validated['duty_slot'] ?? $record->duty_slot;
+        $earning = $this->computeDailyEarning($emp, $validated['status'], $workMode, $dutySlot);
 
         $record->update([
             'status' => $validated['status'],
-            'duty_slot' => $validated['duty_slot'] ?? $record->duty_slot,
+            'duty_slot' => $dutySlot,
             'work_mode' => $workMode,
             'daily_earning' => $earning,
             'bike_brought' => $validated['bike_brought'] ?? $record->bike_brought,
@@ -187,7 +191,7 @@ class AttendanceController extends Controller
         }
 
         $workMode = $validated['work_mode'] ?? 'Operational';
-        $earning = $this->computeDailyEarning($emp, $validated['status'], $workMode);
+        $earning = $this->computeDailyEarning($emp, $validated['status'], $workMode, $validated['duty_slot']);
 
         $record = AttendanceRecord::create([
             'employee_id' => $emp->id,
@@ -256,7 +260,14 @@ class AttendanceController extends Controller
             return response()->json(['message' => 'Night duty is already included for this day.'], 422);
         }
 
-        $record->update(['duty_slot' => 'Day + Night']);
+        $earning = $this->computeDailyEarning($emp, $record->status, $record->work_mode ?? 'Operational', 'Day + Night');
+        $record->update([
+            'duty_slot' => 'Day + Night',
+            'daily_earning' => $earning,
+        ]);
+
+        $this->payrollSync->syncEmployeeMonthlySalary($emp->id, $attDate, $request->user()->id);
+
         return response()->json(['record' => $record->fresh()]);
     }
 }

@@ -86,7 +86,8 @@ export function calculateCentralizedSalary(
           mode === "Non-Operational"
             ? input.nonOperationalDailyWage || input.dailyWage
             : input.dailyWage;
-        dailyEarningsTotal += Math.round(rate * weight * 100) / 100;
+        const slotMultiplier = rec.duty_slot === "Day + Night" ? 2 : 1;
+        dailyEarningsTotal += Math.round(rate * weight * slotMultiplier * 100) / 100;
       }
     }
   }

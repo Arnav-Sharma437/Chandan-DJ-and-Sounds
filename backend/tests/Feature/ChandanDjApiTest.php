@@ -136,14 +136,14 @@ class ChandanDjApiTest extends TestCase
 
         $salary = SalaryPayment::where('employee_id', $empId)->first();
         $this->assertNotNull($salary);
-        $this->assertEquals(500.0, $salary->daily_earnings_total);
+        $this->assertEquals(1000.0, $salary->daily_earnings_total);
         $this->assertEquals(40.0, $salary->petrol_allowance);
         $this->assertEquals(100.0, $salary->fine_deduction);
-        $this->assertEquals(440.0, $salary->final_salary);
+        $this->assertEquals(940.0, $salary->final_salary);
 
         // Overpayment blocked
         $this->withToken($adminToken)->postJson("/api/admin/salaries/{$salary->id}/transactions", [
-            'amount' => 500,
+            'amount' => 1000,
             'payment_date' => $today,
             'payment_mode' => 'UPI',
         ])->assertStatus(422);
@@ -155,7 +155,7 @@ class ChandanDjApiTest extends TestCase
             'payment_mode' => 'Cash',
         ])->assertOk()
             ->assertJsonPath('salary.paid_amount', 200)
-            ->assertJsonPath('salary.pending_amount', 240)
+            ->assertJsonPath('salary.pending_amount', 740)
             ->assertJsonPath('salary.status', 'Partial');
     }
 

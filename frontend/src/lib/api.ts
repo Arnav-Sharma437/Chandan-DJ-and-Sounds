@@ -1,5 +1,21 @@
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ?? "";
+const BASE_PREFIX = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+const API_BASE =
+  (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ??
+  BASE_PREFIX;
 const TOKEN_KEY = "chandan_dj_auth_token";
+
+export function assetUrl(path: string): string {
+  const clean = path.replace(/^\/+/, "");
+  return `${BASE_PREFIX}/${clean}`;
+}
+
+export function storageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  if (url.startsWith(`${BASE_PREFIX}/`)) return url;
+  if (url.startsWith("/")) return `${BASE_PREFIX}${url}`;
+  return `${BASE_PREFIX}/${url}`;
+}
 
 export function getAuthToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);

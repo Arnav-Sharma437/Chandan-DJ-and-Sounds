@@ -10,7 +10,9 @@ $DistDir = Join-Path $FrontendDir "dist"
 
 Write-Host "1. Building React + Vite frontend..." -ForegroundColor Cyan
 Push-Location $FrontendDir
-npm ci --no-audit --no-fund
+if (-not (Test-Path (Join-Path $FrontendDir "node_modules"))) {
+    npm ci --no-audit --no-fund
+}
 npm run build
 Pop-Location
 

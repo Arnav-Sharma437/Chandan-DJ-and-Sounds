@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { assetUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 const NAV_GROUPS = [
@@ -98,7 +99,7 @@ export function AdminShell() {
           className="flex items-center gap-3"
         >
           <img
-            src="/chandan-logo.jpg"
+            src={assetUrl("chandan-logo.jpg")}
             alt="Chandan DJ & Sounds"
             className="h-10 w-12 rounded-lg border border-amber-500/40 bg-black object-contain p-0.5"
           />
@@ -211,7 +212,7 @@ export function AdminShell() {
             </button>
             <Link to="/admin" className="flex items-center lg:hidden">
               <img
-                src="/chandan-logo.jpg"
+                src={assetUrl("chandan-logo.jpg")}
                 alt="Chandan DJ & Sounds"
                 className="h-9 w-12 rounded-lg border border-amber-500/35 bg-black object-contain p-0.5"
               />

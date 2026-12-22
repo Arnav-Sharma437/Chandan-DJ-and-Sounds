@@ -11,7 +11,7 @@ import {
   Phone,
   ShieldCheck,
 } from "lucide-react";
-import { apiRequest, setAuthToken } from "@/lib/api";
+import { apiRequest, assetUrl, setAuthToken } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { SignaturePad } from "@/components/rules/SignaturePad";
 import {
@@ -126,7 +126,7 @@ export function LoginPage() {
         <Card className="w-full max-w-md border-amber-500/40">
           <CardHeader className="space-y-3 text-center">
             <img
-              src="/chandan-logo.jpg"
+              src={assetUrl("chandan-logo.jpg")}
               alt="Chandan DJ & Sounds"
               className="mx-auto h-16 w-24 rounded-xl border border-amber-500/40 bg-black object-contain p-1"
             />
@@ -217,7 +217,7 @@ export function LoginPage() {
           <CardHeader className="flex flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <img
-                src="/chandan-logo.jpg"
+                src={assetUrl("chandan-logo.jpg")}
                 alt="Chandan DJ & Sounds"
                 className="h-12 w-16 rounded-xl border border-amber-500/40 bg-black object-contain p-0.5"
               />

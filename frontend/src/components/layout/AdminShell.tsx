@@ -199,9 +199,11 @@ export function AdminShell() {
                 <span>Home</span>
               </Link>
             )}
-            <p className="text-sm font-semibold text-foreground truncate">
-              {currentNav?.label ?? (pathname.startsWith("/notifications") ? "Alerts" : "Admin")}
-            </p>
+            {!isHome && (
+              <p className="text-sm font-semibold text-foreground truncate">
+                {currentNav?.label ?? (pathname.startsWith("/notifications") ? "Alerts" : "Admin")}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-2">

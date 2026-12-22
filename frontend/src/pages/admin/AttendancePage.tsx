@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, Bike, CheckCircle2, Clock, MapPin, RefreshCw, UserCheck, UserX } from "lucide-react";
+import { AlertCircle, Bike, CheckCircle2, Clock, RefreshCw, UserCheck, UserX } from "lucide-react";
 import { apiRequest } from "@/lib/api";
-import { formatGpsLocation } from "@/lib/location/gps";
 import {
   Badge,
   Button,
@@ -120,21 +119,13 @@ export function AttendancePage() {
       ),
     },
     {
-      key: "gps",
-      header: "Check-In / Out & GPS",
+      key: "time",
+      header: "Time",
       render: (r) => (
-        <div className="text-xs text-muted-foreground space-y-0.5">
-          <p className="flex items-center gap-1">
-            <MapPin className="h-3 w-3 text-amber-400" />
-            {formatGpsLocation(r.check_in_lat, r.check_in_lng, r.check_in_location_status)}
-          </p>
-          {r.check_out_time && (
-            <p className="flex items-center gap-1">
-              <MapPin className="h-3 w-3 text-emerald-400" />
-              {formatGpsLocation(r.check_out_lat, r.check_out_lng, r.check_out_location_status)}
-            </p>
-          )}
-        </div>
+        <span className="font-mono text-xs text-white">
+          {r.check_in_time ? new Date(r.check_in_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+          {r.check_out_time ? ` → ${new Date(r.check_out_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}
+        </span>
       ),
     },
     {

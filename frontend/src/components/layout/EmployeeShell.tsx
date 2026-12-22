@@ -189,9 +189,11 @@ export function EmployeeShell() {
                 <span>Home</span>
               </Link>
             )}
-            <p className="text-sm font-semibold text-foreground truncate">
-              {currentNav?.label ?? (pathname.startsWith("/employee/notifications") ? "Alerts" : pathname.startsWith("/employee/profile") ? "Profile" : "Home")}
-            </p>
+            {!isHome && (
+              <p className="text-sm font-semibold text-foreground truncate">
+                {currentNav?.label ?? (pathname.startsWith("/employee/notifications") ? "Alerts" : pathname.startsWith("/employee/profile") ? "Profile" : "")}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-2">

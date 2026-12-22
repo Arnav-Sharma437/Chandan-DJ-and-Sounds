@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, Bike, CheckCircle2, LogOut as CheckOutIcon, MapPin, Moon, Plus } from "lucide-react";
+import { AlertCircle, Bike, CheckCircle2, LogOut as CheckOutIcon, Moon, Plus } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { captureBrowserGps, formatGpsLocation } from "@/lib/location/gps";
 import { formatINR } from "@/lib/format";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, DataTable, PageHeader, type Column } from "@/components/ui";
 import type { DbAttendanceRecord, DbAttendanceStatus, DbDutySlot, DbWorkMode } from "@/types/attendance";
@@ -50,7 +49,6 @@ export function EmployeeAttendancePage() {
     setError(null);
     setSuccess(null);
     try {
-      const gps = await captureBrowserGps();
       await apiRequest("/api/employee/attendance/check-in", {
         method: "POST",
         body: JSON.stringify({
@@ -60,13 +58,10 @@ export function EmployeeAttendancePage() {
           work_mode: workMode,
           bike_brought: bikeBrought,
           booking_id: bookingId || null,
-          lat: gps.lat,
-          lng: gps.lng,
-          location_status: gps.status,
           remarks: remarks.trim() || null,
         }),
       });
-      setSuccess(`Attendance marked for ${targetDate} (${gps.status}).`);
+      setSuccess(`Attendance marked for ${targetDate}.`);
       setRemarks("");
       setBikeBrought(false);
       await load();
@@ -81,12 +76,11 @@ export function EmployeeAttendancePage() {
     setError(null);
     setSuccess(null);
     try {
-      const gps = await captureBrowserGps();
       await apiRequest(`/api/employee/attendance/${rec.id}/check-out`, {
         method: "POST",
-        body: JSON.stringify({ lat: gps.lat, lng: gps.lng, location_status: gps.status }),
+        body: JSON.stringify({}),
       });
-      setSuccess(`Checked out (${gps.status}).`);
+      setSuccess("Checked out successfully.");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Check-out failed.");
@@ -129,16 +123,6 @@ export function EmployeeAttendancePage() {
             <p className="text-xs font-semibold text-emerald-400 mt-1">{formatINR(Number(r.daily_earning))}</p>
           )}
         </div>
-      ),
-    },
-    {
-      key: "gps",
-      header: "GPS",
-      render: (r) => (
-        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="h-3 w-3 text-amber-400" />
-          {formatGpsLocation(r.check_in_lat, r.check_in_lng, r.check_in_location_status)}
-        </span>
       ),
     },
     {

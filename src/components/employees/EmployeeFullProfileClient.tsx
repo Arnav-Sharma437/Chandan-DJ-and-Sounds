@@ -32,6 +32,7 @@ import {
   type Column,
 } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
+import { calculateCentralizedSalary } from "@/lib/salary/calculateSalary";
 import { formatGpsLocation } from "@/lib/location/gps";
 import { formatINR } from "@/lib/format";
 import type { DbEmployee } from "@/types/employee";
@@ -295,6 +296,63 @@ export function EmployeeFullProfileClient({
     0
   );
 
+  const currentMonthStr = new Date().toISOString().slice(0, 7);
+  const currentMonthAtt = attendance.filter((a) =>
+    a.attendance_date.startsWith(currentMonthStr)
+  );
+  const currentMonthLoggedDays = currentMonthAtt.filter(
+    (a) => a.status !== "Absent"
+  ).length;
+  const currentMonthPaid = salaries
+    .filter((s) => s.salary_month.startsWith(currentMonthStr))
+    .reduce((sum, s) => sum + Number(s.paid_amount ?? 0), 0);
+  const currentMonthNight = salaries
+    .filter((s) => s.salary_month.startsWith(currentMonthStr))
+    .reduce((sum, s) => sum + Number(s.night_duty_payment ?? 0), 0);
+  const currentMonthPetrol = petrol
+    .filter(
+      (p) =>
+        p.allowance_date.startsWith(currentMonthStr) &&
+        p.is_qualifying_day &&
+        p.brought_bike
+    )
+    .reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
+  const currentMonthFines = fines
+    .filter(
+      (f) => f.fine_date.startsWith(currentMonthStr) && f.status !== "Waived"
+    )
+    .reduce((sum, f) => sum + Number(f.amount ?? 0), 0);
+  const currentMonthExpenses = expenses
+    .filter(
+      (e) =>
+        e.expense_date.startsWith(currentMonthStr) && e.status === "Approved"
+    )
+    .reduce((sum, e) => sum + Number(e.amount ?? 0), 0);
+
+  const liveMonthSalary = employee
+    ? calculateCentralizedSalary({
+        employeeType: employee.employee_type,
+        monthlySalary: Number(employee.monthly_salary ?? 0),
+        dailyWage: Number(employee.daily_wage ?? 0),
+        nonOperationalDailyWage: Number(
+          employee.non_operational_daily_wage ?? employee.daily_wage ?? 0
+        ),
+        attendance: currentMonthAtt.map((a) => ({
+          status: a.status,
+          duty_slot: a.duty_slot,
+          work_mode: a.work_mode,
+          daily_earning: a.daily_earning,
+          bike_brought: a.bike_brought,
+        })),
+        nightDutyPayment: currentMonthNight,
+        petrolAllowance: currentMonthPetrol,
+        approvedExpenses: currentMonthExpenses,
+        advanceDeduction: totalAdvanceOutstanding,
+        fineDeduction: currentMonthFines,
+        paidAmount: currentMonthPaid,
+      })
+    : null;
+
   const attendanceColumns: Column<DbAttendanceRecord>[] = [
     {
       key: "date",
@@ -500,6 +558,73 @@ export function EmployeeFullProfileClient({
               </div>
             </CardContent>
           </Card>
+
+          {liveMonthSalary && (
+            <Card className="border-amber-500/45 bg-surface/95">
+              <CardHeader>
+                <CardTitle className="text-base">
+                  Auto-Calculated Current Month Summary ({currentMonthStr})
+                </CardTitle>
+                <CardDescription>
+                  Automatically calculated from attendance logins, daily earnings,
+                  petrol, approved expenses, advances, and fines.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="rounded-xl border border-amber-500/25 bg-surface-elevated p-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    Days Logged In
+                  </p>
+                  <p className="text-base font-bold text-white">
+                    {currentMonthLoggedDays} days
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Working: {liveMonthSalary.workingDays}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-amber-500/25 bg-surface-elevated p-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    Base / Daily Earned
+                  </p>
+                  <p className="text-base font-bold text-emerald-400">
+                    {formatINR(liveMonthSalary.baseEarnings)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-amber-500/25 bg-surface-elevated p-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    Petrol + Expenses
+                  </p>
+                  <p className="text-base font-bold text-emerald-400">
+                    +{formatINR(liveMonthSalary.petrolAllowance + liveMonthSalary.approvedExpenses)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-amber-500/25 bg-surface-elevated p-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    Adv + Fine Due
+                  </p>
+                  <p className="text-base font-bold text-rose-400">
+                    -{formatINR(liveMonthSalary.totalDeductions)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-amber-500/25 bg-surface-elevated p-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    Paid This Month
+                  </p>
+                  <p className="text-base font-bold text-white">
+                    {formatINR(liveMonthSalary.paidAmount)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-rose-500/45 bg-rose-500/10 p-3">
+                  <p className="text-[11px] text-rose-300">
+                    Auto Pending Salary
+                  </p>
+                  <p className="text-base font-bold text-white">
+                    {formatINR(liveMonthSalary.remainingBalance)}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard

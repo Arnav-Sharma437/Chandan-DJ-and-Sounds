@@ -210,11 +210,15 @@ AS $$
     t.status,
     t.notes,
     t.created_by,
-    p.full_name AS creator_name,
+    COALESCE(
+      ce.full_name,
+      CASE WHEN p.app_role = 'admin' THEN 'Admin' ELSE p.email END
+    ) AS creator_name,
     t.created_at,
     t.updated_at
   FROM public.off_season_tasks t
   LEFT JOIN public.employees e ON e.id = t.assigned_employee_id
+  LEFT JOIN public.employees ce ON ce.profile_id = t.created_by
   LEFT JOIN public.profiles p ON p.id = t.created_by
   ORDER BY t.due_date ASC, t.created_at DESC;
 $$;

@@ -111,9 +111,35 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/hostinger_deploy
-          chmod 600 ~/.ssh/hostinger_deploy
-          ssh-keygen -y -f ~/.ssh/hostinger_deploy > /dev/null
+          python3 - <<'PY'
+          import os, re, sys
+
+          raw = os.environ.get("SSH_KEY", "").replace("\r", "").strip()
+          if raw.startswith("ssh-ed25519 ") or raw.startswith("ssh-rsa "):
+              print("::error::HOSTINGER_SSH_KEY contains a PUBLIC key (.pub). Paste the PRIVATE key from C:\\Users\\AARNA\\.ssh\\hostinger_deploy.")
+              sys.exit(1)
+
+          m = re.search(r"-----BEGIN ([A-Z0-9 ]+PRIVATE KEY)-----(.*?)-----END \1-----", raw, re.S)
+          if m:
+              label = m.group(1)
+              body = re.sub(r"\s+", "", m.group(2))
+              wrapped = "\n".join(body[i:i+70] for i in range(0, len(body), 70))
+              normalized = f"-----BEGIN {label}-----\n{wrapped}\n-----END {label}-----\n"
+          else:
+              normalized = raw + "\n"
+
+          out_path = os.path.expanduser("~/.ssh/hostinger_deploy")
+          with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+              f.write(normalized)
+          os.chmod(out_path, 0o600)
+
+          lines = normalized.splitlines()
+          print(f"Normalized SSH key: lines={len(lines)}, chars={len(normalized)}, has_header={bool(m)}")
+          PY
+          if ! ssh-keygen -y -f ~/.ssh/hostinger_deploy > /dev/null 2>&1; then
+            echo "::error::Invalid private key in HOSTINGER_SSH_KEY. Run in PowerShell: Get-Content -Raw \"\$env:USERPROFILE\\.ssh\\hostinger_deploy\" | Set-Clipboard — then replace HOSTINGER_SSH_KEY."
+            exit 1
+          fi
           PORT="${SSH_PORT:-65002}"
           ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
 

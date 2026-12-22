@@ -212,7 +212,7 @@ AS $$
     t.created_by,
     COALESCE(
       ce.full_name,
-      CASE WHEN p.app_role = 'admin' THEN 'Admin' ELSE p.email END
+      CASE WHEN p.app_role = 'admin' THEN 'Admin' ELSE 'Staff' END
     ) AS creator_name,
     t.created_at,
     t.updated_at

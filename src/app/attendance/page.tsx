@@ -234,9 +234,15 @@ function AttendanceContent() {
     }
 
     if (modalMode === "create") {
-      if (values.attendance_date !== todayStr) {
+      const yesterdayStr = new Date(Date.now() - 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      if (
+        values.attendance_date < yesterdayStr ||
+        values.attendance_date > todayStr
+      ) {
         throw new Error(
-          `Backday or future-date attendance is not allowed. Only today (${todayStr}) can be marked.`
+          `Only today (${todayStr}) or yesterday (${yesterdayStr}) attendance can be marked.`
         );
       }
 

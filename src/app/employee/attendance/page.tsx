@@ -9,6 +9,7 @@ import {
   Clock,
   LogOut as CheckOutIcon,
   MapPin,
+  Moon,
   Plus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -51,9 +52,15 @@ function EmployeeAttendanceContent() {
   const employee = context?.employee;
 
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const yesterday = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }, []);
   const currentMonth = useMemo(() => today.slice(0, 7), [today]);
 
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [targetDate, setTargetDate] = useState<string>(today);
   const [records, setRecords] = useState<DbAttendanceRecord[]>([]);
   const [assignedBookings, setAssignedBookings] = useState<
     EmployeeSafeAssignedBooking[]
@@ -61,6 +68,7 @@ function EmployeeAttendanceContent() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [checkingOutId, setCheckingOutId] = useState<string | null>(null);
+  const [addingNightId, setAddingNightId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -146,10 +154,12 @@ function EmployeeAttendanceContent() {
       return;
     }
 
-    const alreadyMarkedToday = records.some((r) => r.attendance_date === today);
-    if (alreadyMarkedToday) {
+    const alreadyMarkedSelected = records.some(
+      (r) => r.attendance_date === targetDate
+    );
+    if (alreadyMarkedSelected) {
       setError(
-        `Attendance already marked for ${today}. Only one attendance per day is allowed.`
+        `Attendance already marked for ${targetDate}. Only one attendance per day is allowed.`
       );
       return;
     }
@@ -169,6 +179,7 @@ function EmployeeAttendanceContent() {
         p_lng: gps.lng,
         p_location_status: gps.status,
         p_remarks: remarks.trim() || null,
+        p_attendance_date: targetDate,
       });
 
       if (rpcError) {
@@ -176,7 +187,7 @@ function EmployeeAttendanceContent() {
       }
 
       setSuccess(
-        `Checked in for ${today} (${dutySlot} - ${status}). Location: ${gps.status}${
+        `Checked in for ${targetDate} (${dutySlot} - ${status}). Location: ${gps.status}${
           gps.lat !== null ? ` (${gps.lat}, ${gps.lng})` : ""
         }.`
       );
@@ -224,6 +235,30 @@ function EmployeeAttendanceContent() {
     }
   };
 
+  const handleAddNightDuty = async (record: DbAttendanceRecord) => {
+    setError(null);
+    setSuccess(null);
+    setAddingNightId(record.id);
+    try {
+      const supabase = createClient();
+      const { error: rpcError } = await supabase.rpc(
+        "employee_add_night_duty",
+        { p_attendance_id: record.id }
+      );
+      if (rpcError) throw new Error(rpcError.message);
+      setSuccess(
+        `Added Night Duty to ${record.attendance_date} (now Day + Night).`
+      );
+      await loadData();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to add night duty."
+      );
+    } finally {
+      setAddingNightId(null);
+    }
+  };
+
   const presentCount = records.filter((r) => r.status === "Present").length;
   const halfDayCount = records.filter((r) => r.status === "Half Day").length;
   const absentCount = records.filter((r) => r.status === "Absent").length;
@@ -233,7 +268,15 @@ function EmployeeAttendanceContent() {
     0
   );
 
-  const alreadyMarkedToday = records.some((r) => r.attendance_date === today);
+  const alreadyMarkedSelectedDate = records.some(
+    (r) => r.attendance_date === targetDate
+  );
+  const canUpgradeDayShiftRecords = records.filter(
+    (r) =>
+      (r.attendance_date === today || r.attendance_date === yesterday) &&
+      r.duty_slot === "Day" &&
+      r.status !== "Absent"
+  );
   const openCheckIns = records.filter(
     (r) =>
       r.attendance_date === today &&
@@ -345,24 +388,44 @@ function EmployeeAttendanceContent() {
       key: "actions",
       header: "Actions",
       align: "right",
-      render: (r) =>
-        r.check_in_time && !r.check_out_time ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={checkingOutId === r.id}
-            onClick={() => void handleCheckOut(r)}
-          >
-            <CheckOutIcon className="h-3.5 w-3.5" />
-            {checkingOutId === r.id ? "Checking Out..." : "Check-out"}
-          </Button>
-        ) : r.corrected_at ? (
-          <Badge variant="warning">Corrected by Admin</Badge>
-        ) : (
-          <span className="text-xs text-muted-foreground">
-            {r.check_out_time ? "Completed" : "—"}
-          </span>
-        ),
+      render: (r) => {
+        const canAddNight =
+          (r.attendance_date === today || r.attendance_date === yesterday) &&
+          r.duty_slot === "Day" &&
+          r.status !== "Absent";
+        return (
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {canAddNight && (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={addingNightId === r.id}
+                onClick={() => void handleAddNightDuty(r)}
+              >
+                <Moon className="h-3.5 w-3.5 text-amber-400" />
+                {addingNightId === r.id ? "Adding..." : "+ Night"}
+              </Button>
+            )}
+            {r.check_in_time && !r.check_out_time ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={checkingOutId === r.id}
+                onClick={() => void handleCheckOut(r)}
+              >
+                <CheckOutIcon className="h-3.5 w-3.5" />
+                {checkingOutId === r.id ? "Checking Out..." : "Check-out"}
+              </Button>
+            ) : r.corrected_at ? (
+              <Badge variant="warning">Corrected by Admin</Badge>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                {r.check_out_time ? "Completed" : "—"}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -446,23 +509,74 @@ function EmployeeAttendanceContent() {
         />
       </div>
 
+      {/* Upgrade Day -> Day + Night Banner (if worked late) */}
+      {canUpgradeDayShiftRecords.length > 0 && (
+        <Card className="border-amber-500/45 bg-amber-500/10">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-bold text-white">
+                Extended to Night Shift? ({canUpgradeDayShiftRecords[0].attendance_date})
+              </p>
+              <p className="text-xs text-muted-foreground">
+                If your Day shift ran late into the night, tap below to add Night
+                Duty to your attendance.
+              </p>
+            </div>
+            <Button
+              size="sm"
+              disabled={addingNightId === canUpgradeDayShiftRecords[0].id}
+              onClick={() =>
+                void handleAddNightDuty(canUpgradeDayShiftRecords[0])
+              }
+            >
+              <Moon className="h-4 w-4" />
+              {addingNightId === canUpgradeDayShiftRecords[0].id
+                ? "Adding Night..."
+                : "Add Night Duty"}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Check-In Form */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Plus className="h-4 w-4 text-violet-700" />
-            Today&apos;s Attendance Check-In ({today})
-          </CardTitle>
-          <CardDescription>
-            Only today&apos;s attendance can be marked (one entry per day). Server
-            timestamp and browser GPS location are captured automatically.
-          </CardDescription>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Plus className="h-4 w-4 text-amber-400" />
+                Mark Attendance ({targetDate})
+              </CardTitle>
+              <CardDescription>
+                You can mark Today or Yesterday (1 day back, 1 entry per day).
+                Server timestamp and GPS are captured automatically.
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={targetDate === today ? "primary" : "secondary"}
+                onClick={() => setTargetDate(today)}
+              >
+                Today ({today})
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={targetDate === yesterday ? "primary" : "secondary"}
+                onClick={() => setTargetDate(yesterday)}
+              >
+                Yesterday ({yesterday})
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          {alreadyMarkedToday ? (
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-800">
-              Today&apos;s attendance ({today}) is already marked. You cannot mark
-              attendance twice on the same day, or mark past/future dates.
+          {alreadyMarkedSelectedDate ? (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+              Attendance for <strong>{targetDate}</strong> is already marked
+              (1 entry per day).
             </div>
           ) : (
             <form

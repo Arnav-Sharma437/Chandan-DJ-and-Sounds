@@ -19,11 +19,21 @@ export interface EmployeePortalContext {
 export async function fetchEmployeePortalContext(): Promise<EmployeePortalContext> {
   const supabase = createClient();
   const {
-    data: { user },
+    data: initialUserData,
     error: authError,
   } = await supabase.auth.getUser();
+  let user = initialUserData.user;
 
   if (authError || !user) {
+    const { data: refreshed } = await supabase.auth.refreshSession();
+    user = refreshed.user ?? null;
+    if (!user) {
+      const { data: sessionData } = await supabase.auth.getSession();
+      user = sessionData.session?.user ?? null;
+    }
+  }
+
+  if (!user) {
     throw new Error("Session expired. Please sign in again.");
   }
 

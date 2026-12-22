@@ -87,6 +87,8 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    const supabase = createClient();
+
     fetchEmployeePortalContext()
       .then((data) => {
         if (!cancelled) {
@@ -95,13 +97,16 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
         }
       })
       .catch((err) => {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Failed to load employee profile."
-          );
+        if (cancelled) return;
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Failed to load employee profile.";
+        if (msg.toLowerCase().includes("session expired")) {
+          router.replace("/login");
+          return;
         }
+        setError(msg);
       })
       .finally(() => {
         if (!cancelled) {
@@ -109,10 +114,21 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
         }
       });
 
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        router.replace("/login");
+      } else if (event === "TOKEN_REFRESHED") {
+        void loadContext();
+      }
+    });
+
     return () => {
       cancelled = true;
+      subscription.unsubscribe();
     };
-  }, [pathname]);
+  }, [loadContext, router]);
 
   // Enforce mandatory Rules Acceptance Gate
   const needsRulesAcceptance =

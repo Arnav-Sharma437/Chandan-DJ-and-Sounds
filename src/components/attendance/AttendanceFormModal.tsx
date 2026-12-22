@@ -175,13 +175,22 @@ export function AttendanceFormModal({
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">
-                Date (Today Only) *
+                Date (Today / Yesterday) *
               </label>
               <input
                 type="date"
                 required
-                disabled
+                disabled={mode === "edit"}
+                min={(() => {
+                  const d = new Date();
+                  d.setDate(d.getDate() - 1);
+                  return d.toISOString().slice(0, 10);
+                })()}
+                max={new Date().toISOString().slice(0, 10)}
                 value={values.attendance_date}
+                onChange={(e) =>
+                  setValues((v) => ({ ...v, attendance_date: e.target.value }))
+                }
                 className="h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 text-sm text-foreground disabled:opacity-60 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
               />
             </div>

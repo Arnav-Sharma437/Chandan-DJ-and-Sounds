@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --surface: #ffffff;
-  --surface-elevated: #f1f5f9;
-  --sidebar: #ffffff;
-  --muted: #f1f5f9;
-  --muted-foreground: #475569;
-  --border: #e2e8f0;
-  --brand: #7c3aed;
-  --brand-hover: #6d28d9;
-  --brand-soft: rgba(124, 58, 237, 0.1);
-  --brand-foreground: #ffffff;
+  --background: #070709;
+  --foreground: #f8fafc;
+  --surface: #101116;
+  --surface-elevated: #171820;
+  --sidebar: #0b0c10;
+  --muted: #1e2029;
+  --muted-foreground: #cbd5e1;
+  --border: rgba(212, 175, 55, 0.3);
+  --brand: #eab308;
+  --brand-hover: #ca8a04;
+  --brand-soft: rgba(234, 179, 8, 0.14);
+  --brand-foreground: #09090b;
   --danger: #e11d48;
   --danger-foreground: #ffffff;
 }
@@ -27,7 +27,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-brand: var(--brand);
-  --color-brand-light: #6d28d9;
+  --color-brand-light: #facc15;
   --color-brand-hover: var(--brand-hover);
   --color-brand-soft: var(--brand-soft);
   --color-brand-foreground: var(--brand-foreground);
@@ -38,7 +38,7 @@
 }
 
 html {
-  color-scheme: light;
+  color-scheme: dark;
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
 }
@@ -46,12 +46,12 @@ html {
 body {
   background: radial-gradient(
       circle at 80% -10%,
-      rgba(124, 58, 237, 0.06),
+      rgba(234, 179, 8, 0.12),
       transparent 45%
     ),
     radial-gradient(
       circle at 10% 20%,
-      rgba(37, 99, 235, 0.05),
+      rgba(16, 185, 129, 0.06),
       transparent 35%
     ),
     var(--background);
@@ -59,6 +59,28 @@ body {
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   overscroll-behavior-y: contain;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Ensure legacy light-mode status text classes stay high-contrast on Black & Gold */
+.text-emerald-700,
+.text-emerald-800,
+.text-emerald-900 {
+  color: #4ade80 !important;
+}
+.text-rose-700,
+.text-rose-800 {
+  color: #fb7185 !important;
+}
+.text-amber-700,
+.text-amber-800 {
+  color: #fbbf24 !important;
+}
+.text-violet-700,
+.text-violet-800 {
+  color: #facc15 !important;
+}
+.text-sky-700 {
+  color: #38bdf8 !important;
 }
 
 .no-scrollbar::-webkit-scrollbar {

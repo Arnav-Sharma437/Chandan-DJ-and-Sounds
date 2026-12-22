@@ -8,11 +8,10 @@ import {
   Bell,
   CalendarCheck2,
   CalendarClock,
-  Disc3,
+  IndianRupee,
   LayoutDashboard,
   LogOut,
   Menu,
-  Users,
   X,
 } from "lucide-react";
 import { NAV_GROUPS } from "@/lib/navigation";
@@ -123,14 +122,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
           onClick={() => setMobileOpen(false)}
           className="flex items-center gap-3"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-brand/30">
-            <Disc3 className="h-5 w-5" />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/chandan-logo.jpg"
+            alt="Chandan DJ & Sounds"
+            className="h-10 w-12 rounded-lg border border-amber-500/40 bg-black object-contain p-0.5"
+          />
           <div className="min-w-0">
             <p className="truncate text-sm font-bold tracking-tight text-foreground">
               {APP_CONFIG.name}
             </p>
-            <p className="truncate text-[11px] font-medium text-violet-700">
+            <p className="truncate text-[11px] font-medium text-amber-400">
               Staff Management
             </p>
           </div>
@@ -273,16 +275,24 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-muted lg:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-amber-500/35 bg-surface text-foreground hover:bg-muted lg:hidden"
               aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
+            <Link href="/admin" className="flex items-center gap-2 lg:hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/chandan-logo.jpg"
+                alt="Chandan DJ & Sounds"
+                className="h-9 w-12 rounded-lg border border-amber-500/35 bg-black object-contain p-0.5"
+              />
+            </Link>
+            <div className="hidden lg:block">
               <p className="text-sm font-semibold text-foreground">
                 {currentNav?.label ?? "Admin Portal"}
               </p>
-              <p className="hidden text-xs text-muted-foreground sm:block">
+              <p className="text-xs text-muted-foreground">
                 Chandan DJ &amp; Sounds — Operations &amp; Crew HRM
               </p>
             </div>
@@ -341,7 +351,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="grid h-16 grid-cols-5 items-center px-1">
             {[
               { label: "Home", href: "/admin", icon: LayoutDashboard },
-              { label: "Employees", href: "/employees", icon: Users },
+              { label: "Accounts", href: "/salary-payments", icon: IndianRupee },
               { label: "Attendance", href: "/attendance", icon: CalendarCheck2 },
               { label: "Bookings", href: "/bookings", icon: CalendarClock },
             ].map((tab) => {

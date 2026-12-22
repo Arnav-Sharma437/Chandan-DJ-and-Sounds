@@ -11,7 +11,6 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
-  Disc3,
   Eye,
   EyeOff,
   KeyRound,
@@ -363,9 +362,12 @@ function LoginPortal() {
     return (
       <Card className="w-full max-w-md border-border/90 shadow-2xl shadow-black/40">
         <CardHeader className="space-y-3 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-lg shadow-brand/30">
-            <Disc3 className="h-6 w-6" />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/chandan-logo.jpg"
+            alt="Chandan DJ & Sounds"
+            className="mx-auto h-16 w-24 rounded-xl border border-amber-500/40 bg-black object-contain p-1 shadow-lg shadow-amber-500/15"
+          />
           <div className="space-y-1">
             <div className="flex justify-center">
               <Badge variant="purple">
@@ -484,9 +486,12 @@ function LoginPortal() {
         <CardHeader className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-lg shadow-brand/30">
-                <Disc3 className="h-6 w-6" />
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/chandan-logo.jpg"
+                alt="Chandan DJ & Sounds"
+                className="h-12 w-16 rounded-xl border border-amber-500/40 bg-black object-contain p-0.5 shadow-lg shadow-amber-500/15"
+              />
               <div>
                 <div className="flex items-center gap-2">
                   <CardTitle className="text-lg font-bold">

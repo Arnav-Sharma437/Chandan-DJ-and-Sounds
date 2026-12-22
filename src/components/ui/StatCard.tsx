@@ -15,11 +15,19 @@ export interface StatCardProps {
 }
 
 const toneStyles: Record<AccentTone, string> = {
-  purple: "bg-violet-50 text-violet-700 border-violet-200",
-  emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  rose: "bg-rose-50 text-rose-700 border-rose-200",
-  amber: "bg-amber-50 text-amber-700 border-amber-200",
-  sky: "bg-sky-50 text-sky-700 border-sky-200",
+  purple: "bg-amber-500/15 text-amber-300 border-amber-500/40",
+  emerald: "bg-emerald-500/15 text-emerald-400 border-emerald-500/45",
+  rose: "bg-rose-500/15 text-rose-400 border-rose-500/45",
+  amber: "bg-amber-500/15 text-amber-300 border-amber-500/40",
+  sky: "bg-sky-500/15 text-sky-400 border-sky-500/40",
+};
+
+const cardBorderTones: Record<AccentTone, string> = {
+  purple: "border-amber-500/35",
+  emerald: "border-emerald-500/45",
+  rose: "border-rose-500/45",
+  amber: "border-amber-500/40",
+  sky: "border-amber-500/35",
 };
 
 export function StatCard({
@@ -34,7 +42,8 @@ export function StatCard({
   return (
     <Card
       className={cn(
-        "p-5 transition-colors hover:border-brand/40",
+        "p-4 sm:p-5 transition-colors hover:border-amber-400/60",
+        cardBorderTones[tone],
         className
       )}
     >

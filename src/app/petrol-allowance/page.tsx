@@ -1,14 +1,17 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
+  ArrowRight,
   Bike,
   CheckCircle2,
   Fuel,
   IndianRupee,
   Plus,
   RefreshCw,
+  User,
   X,
 } from "lucide-react";
 import {
@@ -295,17 +298,56 @@ function PetrolAllowanceContent() {
     },
   ];
 
+  const [busyEmpId, setBusyEmpId] = useState<string | null>(null);
+
+  const handleQuickBikeToday = async (emp: SimpleEmployeeOption) => {
+    setBusyEmpId(emp.id);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Admin session expired.");
+
+      const alreadyToday = records.some(
+        (r) => r.employee_id === emp.id && r.allowance_date === todayStr
+      );
+      if (alreadyToday) {
+        throw new Error(`${emp.full_name} already has a petrol entry for today (${todayStr}).`);
+      }
+
+      const { error: insertErr } = await supabase
+        .from("petrol_allowances")
+        .insert({
+          employee_id: emp.id,
+          allowance_date: todayStr,
+          brought_bike: true,
+          is_qualifying_day: true,
+          amount: 40,
+          notes: "Quick ₹40 bike entry",
+          managed_by: user.id,
+        });
+
+      if (insertErr) throw new Error(insertErr.message);
+
+      await refreshData();
+      showSuccess(`Added ₹40 petrol allowance for ${emp.full_name} (${todayStr}).`);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to add petrol allowance."
+      );
+    } finally {
+      setBusyEmpId(null);
+    }
+  };
+
   const totalColumns: Column<(typeof employeeTotals)[number]>[] = [
     {
       key: "employee",
       header: "Staff Member",
       render: (t) => (
-        <div>
-          <p className="font-semibold text-foreground">{t.employeeName}</p>
-          <p className="font-mono text-xs text-muted-foreground">
-            {t.employeeCode}
-          </p>
-        </div>
+        <p className="font-semibold text-foreground">{t.employeeName}</p>
       ),
     },
     {
@@ -408,6 +450,93 @@ function PetrolAllowanceContent() {
           icon={IndianRupee}
           tone="emerald"
         />
+      </div>
+
+      {/* Simple Employee-Wise Petrol Cards (Easy for Non-Tech Staff) */}
+      <div className="space-y-3">
+        {employees
+          .filter((e) => e.status === "Active")
+          .map((emp) => {
+            const empRecords = filtered.filter((r) => r.employee_id === emp.id);
+            const empTotal = empRecords.reduce(
+              (sum, r) => sum + Number(r.amount),
+              0
+            );
+            const lastEntryDate = empRecords[0]?.allowance_date ?? "—";
+            const loggedToday = records.some(
+              (r) => r.employee_id === emp.id && r.allowance_date === todayStr
+            );
+
+            return (
+              <div
+                key={emp.id}
+                className="rounded-2xl border border-amber-500/35 bg-surface/95 p-4 shadow-md space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <User className="h-4 w-4 text-amber-400" />
+                    <span className="text-base font-semibold text-white">
+                      {emp.full_name}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/employees/${emp.id}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 hover:text-amber-200"
+                  >
+                    View Details <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
+                <div className="space-y-1.5 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Total Allowance</span>
+                    <span className="font-bold text-white">
+                      {empTotal > 0 ? formatINR(empTotal) : "₹ —"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Last Entry</span>
+                    <span className="font-mono text-xs text-foreground">
+                      {lastEntryDate}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  {loggedToday ? (
+                    <Badge variant="success">Logged Today ({todayStr})</Badge>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={busyEmpId === emp.id}
+                      onClick={() => void handleQuickBikeToday(emp)}
+                    >
+                      <Bike className="h-3.5 w-3.5 text-amber-400" />
+                      {busyEmpId === emp.id ? "Saving..." : "+ ₹40 Bike Today"}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+        {/* Confirmed Petrol Rule Card */}
+        <div className="rounded-2xl border border-amber-500/45 bg-surface/95 p-4 space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+            PETROL RULE
+          </p>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Bike Allowance</span>
+            <span className="font-bold text-white">₹40 / qualifying day</span>
+          </div>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Condition</span>
+            <span className="font-semibold text-emerald-400">
+              Own bike brought (No distance limit)
+            </span>
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface/95 p-4 sm:flex-row sm:items-center sm:justify-between">

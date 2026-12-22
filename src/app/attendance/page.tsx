@@ -87,6 +87,16 @@ function AttendanceContent() {
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [editingRecord, setEditingRecord] =
     useState<DbAttendanceRecord | null>(null);
+  const [quickMarks, setQuickMarks] = useState<
+    Record<
+      string,
+      {
+        status: "Present" | "Absent" | "Half Day";
+        duty_slot: "Day" | "Night" | "Day + Night";
+      }
+    >
+  >({});
+  const [savingQuick, setSavingQuick] = useState(false);
 
   const loadData = useCallback(async (monthStr: string) => {
     const supabase = createClient();
@@ -378,6 +388,76 @@ function AttendanceContent() {
     );
   }, [employees, records, search]);
 
+  const handleQuickSave = async () => {
+    const entries = Object.entries(quickMarks);
+    if (entries.length === 0) {
+      setError("Tap Present, Absent, or Half Day for at least one staff member.");
+      return;
+    }
+
+    setSavingQuick(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Admin session expired.");
+
+      const rowsToInsert = entries.map(([empId, choice]) => {
+        const emp = employees.find((e) => e.id === empId);
+        let dailyEarning = 0;
+        if (emp?.employee_type === "Daily Wages" && choice.status !== "Absent") {
+          const base = Number(emp.daily_wage ?? 0);
+          dailyEarning =
+            choice.status === "Half Day" ? Math.round(base * 0.5 * 100) / 100 : base;
+        }
+        return {
+          employee_id: empId,
+          attendance_date: todayStr,
+          duty_slot: choice.duty_slot,
+          status: choice.status,
+          work_mode: "Operational",
+          daily_earning: dailyEarning,
+          bike_brought: false,
+          check_in_time:
+            choice.status === "Absent" ? null : new Date().toISOString(),
+          marked_by: user.id,
+        };
+      });
+
+      const { error: insertErr } = await supabase
+        .from("attendance_records")
+        .insert(rowsToInsert);
+      if (insertErr) throw new Error(insertErr.message);
+
+      setQuickMarks({});
+      await refreshData();
+      showSuccess(`Saved attendance for ${rowsToInsert.length} staff member(s).`);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to save quick attendance."
+      );
+    } finally {
+      setSavingQuick(false);
+    }
+  };
+
+  const activeEmployees = useMemo(
+    () => employees.filter((e) => e.status === "Active"),
+    [employees]
+  );
+
+  const todayRecordByEmp = useMemo(() => {
+    const map = new Map<string, DbAttendanceRecord>();
+    for (const r of records) {
+      if (r.attendance_date === todayStr) {
+        map.set(r.employee_id, r);
+      }
+    }
+    return map;
+  }, [records, todayStr]);
+
   const presentCount = filteredRecords.filter(
     (r) => r.status === "Present"
   ).length;
@@ -630,18 +710,18 @@ function AttendanceContent() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         <StatCard
           label="Present"
           value={presentCount}
-          subtitle="Filtered attendance entries"
+          subtitle="Filtered entries"
           icon={UserCheck}
           tone="emerald"
         />
         <StatCard
           label="Half Day"
           value={halfDayCount}
-          subtitle="0.5 working day each"
+          subtitle="0.5 day each"
           icon={Clock}
           tone="amber"
         />
@@ -652,6 +732,175 @@ function AttendanceContent() {
           icon={UserX}
           tone="rose"
         />
+      </div>
+
+      {/* 1-Tap Quick Today Attendance (Matches Mobile App Design) */}
+      <div className="space-y-3 rounded-2xl border border-amber-500/40 bg-surface/95 p-4 shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-white">
+              Employee Attendance ({todayStr})
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Tap Present, Absent, or Half Day &amp; save (1 entry per day)
+            </p>
+          </div>
+          <Badge variant="purple">
+            Total Active: {activeEmployees.length}
+          </Badge>
+        </div>
+
+        {activeEmployees.length === 0 ? (
+          <p className="py-4 text-center text-xs text-muted-foreground">
+            No active employees found.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {activeEmployees.map((emp) => {
+              const existingToday = todayRecordByEmp.get(emp.id);
+              const selected = quickMarks[emp.id];
+
+              return (
+                <div
+                  key={emp.id}
+                  className="flex flex-col gap-2.5 rounded-xl border border-amber-500/30 bg-surface-elevated/80 p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">
+                      {emp.full_name}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {emp.employee_type ?? "Staff"}
+                    </p>
+                  </div>
+
+                  {existingToday ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={
+                          existingToday.status === "Present"
+                            ? "success"
+                            : existingToday.status === "Half Day"
+                              ? "warning"
+                              : "danger"
+                        }
+                      >
+                        {existingToday.status} ({existingToday.duty_slot})
+                      </Badge>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setModalMode("edit");
+                          setEditingRecord(existingToday);
+                          setModalOpen(true);
+                        }}
+                      >
+                        <Pencil className="h-3 w-3" />
+                        Correct
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setQuickMarks((prev) => ({
+                            ...prev,
+                            [emp.id]: {
+                              status: "Present",
+                              duty_slot: prev[emp.id]?.duty_slot ?? "Day",
+                            },
+                          }))
+                        }
+                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                          selected?.status === "Present"
+                            ? "border-emerald-400 bg-emerald-500 text-zinc-950"
+                            : "border-emerald-500/45 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                        }`}
+                      >
+                        ✓ Present
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setQuickMarks((prev) => ({
+                            ...prev,
+                            [emp.id]: {
+                              status: "Absent",
+                              duty_slot: prev[emp.id]?.duty_slot ?? "Day",
+                            },
+                          }))
+                        }
+                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                          selected?.status === "Absent"
+                            ? "border-rose-400 bg-rose-500 text-white"
+                            : "border-rose-500/45 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+                        }`}
+                      >
+                        ✕ Absent
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setQuickMarks((prev) => ({
+                            ...prev,
+                            [emp.id]: {
+                              status: "Half Day",
+                              duty_slot: prev[emp.id]?.duty_slot ?? "Day",
+                            },
+                          }))
+                        }
+                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                          selected?.status === "Half Day"
+                            ? "border-amber-400 bg-amber-400 text-zinc-950"
+                            : "border-amber-500/45 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
+                        }`}
+                      >
+                        ◐ Half Day
+                      </button>
+                      {selected && (
+                        <select
+                          value={selected.duty_slot}
+                          onChange={(e) =>
+                            setQuickMarks((prev) => ({
+                              ...prev,
+                              [emp.id]: {
+                                ...prev[emp.id],
+                                duty_slot: e.target.value as
+                                  | "Day"
+                                  | "Night"
+                                  | "Day + Night",
+                              },
+                            }))
+                          }
+                          className="h-8 rounded-lg border border-amber-500/40 bg-surface px-2 text-xs text-white"
+                        >
+                          <option value="Day">Day</option>
+                          <option value="Night">Night</option>
+                          <option value="Day + Night">Day + Night</option>
+                        </select>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {Object.keys(quickMarks).length > 0 && (
+          <Button
+            onClick={() => void handleQuickSave()}
+            disabled={savingQuick}
+            size="lg"
+            className="w-full"
+          >
+            {savingQuick
+              ? "Saving Attendance..."
+              : `Save Attendance (${Object.keys(quickMarks).length})`}
+          </Button>
+        )}
       </div>
 
       {/* View Switcher + Date / Month / Duty Filters */}

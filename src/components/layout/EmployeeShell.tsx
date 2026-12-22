@@ -16,7 +16,6 @@ import {
   CalendarClock,
   CalendarOff,
   ClipboardCheck,
-  Disc3,
   FileBarChart2,
   Fuel,
   IndianRupee,
@@ -198,14 +197,17 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
               onClick={() => setSidebarOpen(false)}
               className="flex items-center gap-2.5"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-brand/30">
-                <Disc3 className="h-5 w-5" />
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/chandan-logo.jpg"
+                alt="Chandan DJ & Sounds"
+                className="h-10 w-12 rounded-lg border border-amber-500/40 bg-black object-contain p-0.5"
+              />
               <div className="leading-tight">
                 <p className="text-sm font-bold tracking-tight text-foreground">
                   Chandan DJ &amp; Sounds
                 </p>
-                <p className="text-[11px] font-medium text-brand-light">
+                <p className="text-[11px] font-medium text-amber-400">
                   Employee Portal
                 </p>
               </div>
@@ -306,7 +308,15 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <div className="hidden sm:flex items-center gap-2">
+              <Link href="/employee" className="flex items-center lg:hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/chandan-logo.jpg"
+                  alt="Chandan DJ & Sounds"
+                  className="h-9 w-12 rounded-lg border border-amber-500/35 bg-black object-contain p-0.5"
+                />
+              </Link>
+              <div className="hidden lg:flex items-center gap-2">
                 <Badge variant="purple">Employee Portal</Badge>
                 {context?.employee && (
                   <span className="text-xs text-muted-foreground">
@@ -433,9 +443,9 @@ export function EmployeeShell({ children }: { children: React.ReactNode }) {
                   icon: CalendarCheck2,
                 },
                 {
-                  label: "Bookings",
-                  href: "/employee/bookings",
-                  icon: CalendarClock,
+                  label: "Work Logs",
+                  href: "/employee/tasks",
+                  icon: ClipboardCheck,
                 },
                 {
                   label: "Salary",

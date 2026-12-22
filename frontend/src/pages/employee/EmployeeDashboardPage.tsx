@@ -98,11 +98,11 @@ export function EmployeeDashboardPage() {
   });
 
   const menuRows = [
-    { label: "Chutti Mango", href: "/employee/leaves", icon: CalendarPlus, badge: pendingLeaves > 0 ? `${pendingLeaves}` : undefined },
-    { label: "Team Kaam", href: "/employee/tasks", icon: ClipboardCheck, badge: openTasks > 0 ? `${openTasks}` : undefined },
-    { label: "Meri Bookings", href: "/employee/bookings", icon: Calendar, badge: bookings.filter((b) => b.event_date >= today).length || undefined },
+    { label: "Leave Request", href: "/employee/leaves", icon: CalendarPlus, badge: pendingLeaves > 0 ? `${pendingLeaves}` : undefined },
+    { label: "Team Tasks", href: "/employee/tasks", icon: ClipboardCheck, badge: openTasks > 0 ? `${openTasks}` : undefined },
+    { label: "My Bookings", href: "/employee/bookings", icon: Calendar, badge: bookings.filter((b) => b.event_date >= today).length || undefined },
     { label: "Rules", href: "/employee/rules", icon: ScrollText },
-    { label: "Meri Profile", href: "/employee/profile", icon: User, badge: !employee.photo_url ? "Photo Lagao" : undefined },
+    { label: "My Profile", href: "/employee/profile", icon: User, badge: !employee.photo_url ? "Add Photo" : undefined },
   ];
 
   return (
@@ -133,7 +133,7 @@ export function EmployeeDashboardPage() {
           )}
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <h1 className="truncate text-xl font-extrabold text-white">
-              Namaste, {employee.full_name.split(" ")[0]}
+              Welcome, {employee.full_name.split(" ")[0]}
             </h1>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-extrabold ${
@@ -154,7 +154,7 @@ export function EmployeeDashboardPage() {
         <div className="flex items-center gap-2.5">
           <Calendar className="h-8 w-8 stroke-[2.3] text-yellow-400 shrink-0 drop-shadow-[0_0_8px_rgba(250,204,21,0.45)]" />
           <span className="text-xs font-extrabold leading-tight text-white">
-            Kaam ke Din
+            Working Days
           </span>
         </div>
         <div className="border-x border-yellow-400/35 px-2 text-center">
@@ -166,35 +166,17 @@ export function EmployeeDashboardPage() {
         <div className="flex items-center justify-around text-center">
           <div>
             <p className="flex items-center justify-center gap-0.5 text-[11px] font-semibold text-yellow-300">
-              <Sun className="h-3.5 w-3.5 stroke-[2.4]" /> Din
+              <Sun className="h-3.5 w-3.5 stroke-[2.4]" /> Day
             </p>
             <p className="text-lg font-extrabold text-white">{dayShifts}</p>
           </div>
           <div>
             <p className="flex items-center justify-center gap-0.5 text-[11px] font-semibold text-yellow-300">
-              <Moon className="h-3.5 w-3.5 stroke-[2.4]" /> Raat
+              <Moon className="h-3.5 w-3.5 stroke-[2.4]" /> Night
             </p>
             <p className="text-lg font-extrabold text-white">{nightShifts}</p>
           </div>
         </div>
-      </div>
-
-      {/* Day & Night Shift pills */}
-      <div className="grid grid-cols-2 gap-3">
-        <Link to="/employee/attendance" className="dj-pill flex items-center gap-3.5 rounded-full px-4 py-3">
-          <Sun className="h-8 w-8 stroke-[2.3] text-yellow-400 shrink-0 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)]" />
-          <div className="border-l border-yellow-400/35 pl-3">
-            <p className="text-xs font-semibold text-zinc-200">Din Shift</p>
-            <p className="text-2xl font-extrabold leading-tight text-white">{dayShifts}</p>
-          </div>
-        </Link>
-        <Link to="/employee/attendance" className="dj-pill flex items-center gap-3.5 rounded-full px-4 py-3">
-          <Moon className="h-8 w-8 stroke-[2.3] text-yellow-400 shrink-0 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)]" />
-          <div className="border-l border-yellow-400/35 pl-3">
-            <p className="text-xs font-semibold text-zinc-200">Raat Shift</p>
-            <p className="text-2xl font-extrabold leading-tight text-white">{nightShifts}</p>
-          </div>
-        </Link>
       </div>
 
       {/* 5 glossy gold money boxes */}
@@ -216,7 +198,7 @@ export function EmployeeDashboardPage() {
         </Link>
         <Link to="/employee/expenses" className="dj-card-green flex flex-col items-center justify-center rounded-2xl px-1.5 py-3 text-center">
           <Receipt className="h-7 w-7 stroke-[2.3] text-emerald-400" />
-          <span className="mt-1 text-[11px] font-bold text-zinc-200">Kharcha</span>
+          <span className="mt-1 text-[11px] font-bold text-zinc-200">Expenses</span>
           <span className="text-xs font-extrabold text-white">{formatINR(expensesTotal)}</span>
         </Link>
         <Link to="/employee/fines" className="dj-card-red flex flex-col items-center justify-center rounded-2xl px-1.5 py-3 text-center">
@@ -234,7 +216,7 @@ export function EmployeeDashboardPage() {
         <div className="flex items-center gap-3.5">
           <CalendarCheck2 className="h-7 w-7 stroke-[2.4] text-zinc-950" />
           <span className="border-l-2 border-zinc-950/35 pl-3.5 text-base font-extrabold tracking-tight text-zinc-950">
-            Haaziri Lagao
+            Mark Attendance
           </span>
         </div>
         <ChevronRight className="h-6 w-6 stroke-[3] text-zinc-950" />

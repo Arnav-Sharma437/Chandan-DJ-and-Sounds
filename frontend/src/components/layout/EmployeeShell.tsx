@@ -55,15 +55,15 @@ export function EmployeeShell() {
 
   const navItems = [
     { label: "Home", href: "/employee", icon: LayoutDashboard },
-    { label: "Haaziri", href: "/employee/attendance", icon: CalendarCheck2 },
-    { label: "Meri Bookings", href: "/employee/bookings", icon: CalendarClock },
+    { label: "Attendance", href: "/employee/attendance", icon: CalendarCheck2 },
+    { label: "My Bookings", href: "/employee/bookings", icon: CalendarClock },
     { label: "Salary", href: "/employee/salary", icon: IndianRupee },
     { label: "Advance", href: "/employee/advances", icon: Wallet },
-    { label: "Kharcha", href: "/employee/expenses", icon: Receipt },
-    { label: "Chutti", href: "/employee/leaves", icon: CalendarOff },
+    { label: "Expenses", href: "/employee/expenses", icon: Receipt },
+    { label: "Leaves", href: "/employee/leaves", icon: CalendarOff },
     { label: "Petrol", href: "/employee/petrol", icon: Fuel },
     { label: "Fine", href: "/employee/fines", icon: Shirt },
-    { label: "Team Kaam", href: "/employee/tasks", icon: ClipboardCheck },
+    { label: "Team Tasks", href: "/employee/tasks", icon: ClipboardCheck },
     { label: "Reports", href: "/employee/reports", icon: FileBarChart2 },
     { label: "Rules", href: "/employee/rules", icon: ScrollText },
   ];
@@ -164,7 +164,7 @@ export function EmployeeShell() {
             className="w-full justify-start text-rose-400 hover:bg-rose-500/10"
           >
             <LogOut className="h-4 w-4" />
-            {loggingOut ? "Logout ho raha..." : "Logout"}
+            {loggingOut ? "Signing out..." : "Logout"}
           </Button>
         </div>
       </aside>
@@ -244,10 +244,10 @@ export function EmployeeShell() {
             <div className="mx-auto max-w-lg rounded-2xl border border-amber-500/35 bg-amber-500/10 p-6 text-center space-y-3">
               <ScrollText className="mx-auto h-8 w-8 text-amber-400" />
               <h2 className="text-base font-semibold text-foreground">
-                Pehle Rules Sign Karo (v{currentRulesVersion})
+                Please Sign Rules First (v{currentRulesVersion})
               </h2>
               <Link to="/employee/rules?required=1">
-                <Button size="sm">Rules Kholo</Button>
+                <Button size="sm">Open Rules</Button>
               </Link>
             </div>
           ) : (

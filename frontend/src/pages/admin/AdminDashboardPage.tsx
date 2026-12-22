@@ -14,7 +14,6 @@ import {
   IndianRupee,
   Receipt,
   RefreshCw,
-  Settings,
   ShieldAlert,
   UserCheck,
   UserPlus,
@@ -58,11 +57,8 @@ const MODULE_TILES = [
   { label: "Expenses", href: "/expenses", icon: Receipt },
   { label: "Leaves", href: "/leave-management", icon: CalendarClock },
   { label: "Team Tasks", href: "/off-season-tasks", icon: Wrench },
-  { label: "Employees", href: "/employees", icon: Users },
   { label: "Fine", href: "/uniform-fine", icon: ShieldAlert },
-  { label: "Daily Book", href: "/daily-book", icon: BookOpen },
   { label: "Reports", href: "/reports", icon: BarChart3 },
-  { label: "Settings", href: "/settings", icon: Settings },
 ];
 
 export function AdminDashboardPage() {
